@@ -16,20 +16,27 @@
 </head>
 <body>
   <a class="skip" href="#lesson">انتقل إلى الدرس</a>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="./"><span class="brand-letter" aria-hidden="true">ع</span><span data-bind="name">علي غازي شكور</span></a>
-      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span>القائمة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
-      <nav class="menu" id="menu" hidden aria-label="القائمة الرئيسية">
-        <a href="./">الرئيسية</a>
-        <a href="./#about">نبذة عني</a>
-        <a href="./#certificates" data-certs-link hidden>الشهادات</a>
-        <a href="learn.html" aria-current="page">الدروس</a>
-        <a href="library.html">مكتبة المتدربين</a>
-        <a href="./#contact">تواصل معي</a>
-        <div class="menu-row"><span>الوضع الداكن</span><button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button></div>
+  <header class="topbar" id="topbar">
+    <div class="wrap topbar-in">
+      <a class="tb-brand" href="./" aria-label="الصفحة الرئيسية">
+        <span class="tb-logo"><img src="assets/img/logo.svg" alt="" width="42" height="42"></span>
+        <span class="tb-id"><strong data-bind="name">علي غازي شكور</strong><small>الذكاء الاصطناعي ومعالجة اللغة</small></span>
+      </a>
+      <nav class="tb-nav" id="menu" aria-label="القائمة الرئيسية">
+        <a href="./" data-nav="home">الرئيسية</a>
+        <a href="./#how">كيف تتعلم الآلة</a>
+        <a href="learn.html" data-nav="learn">الدروس</a>
+        <a href="library.html" data-nav="library">مكتبة المتدربين</a>
+        <a href="./#contact">تواصل</a>
+        <a class="tb-nav-cta" href="learn.html">ابدأ التعلّم</a>
       </nav>
+      <div class="tb-actions">
+        <button class="icon-btn tb-theme" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+        <a class="tb-cta" href="learn.html">ابدأ التعلّم</a>
+        <button class="tb-burger" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="فتح القائمة"><span></span><span></span><span></span></button>
+      </div>
     </div>
+    <span class="tb-signal" aria-hidden="true"></span>
   </header>
 
   <section class="learn-intro" id="intro">

@@ -109,20 +109,26 @@ export function setYear() {
   document.querySelectorAll('[data-year]').forEach((n) => { n.textContent = String(new Date().getFullYear()); });
 }
 
-/** قائمة الشريط العلوي */
+/** الشريط العلوي: الرابط الحالي، والقائمة على الشاشات الصغيرة، وحالة التمرير */
 export function setupMenu() {
+  const bar = document.getElementById('topbar');
   const btn = document.getElementById('menu-btn');
   const menu = document.getElementById('menu');
-  if (!btn || !menu) return;
+  if (!bar || !btn || !menu) return;
+  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : 'home';
+  menu.querySelector(`[data-nav="${page}"]`)?.setAttribute('aria-current', 'page');
   const set = (open) => {
-    menu.hidden = !open;
+    bar.classList.toggle('menu-open', open);
     btn.setAttribute('aria-expanded', String(open));
-    btn.firstElementChild.textContent = open ? 'إغلاق' : 'القائمة';
+    btn.setAttribute('aria-label', open ? 'إغلاق القائمة' : 'فتح القائمة');
   };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); set(menu.hidden); if (!menu.hidden) menu.querySelector('a')?.focus(); });
+  btn.addEventListener('click', (e) => { e.stopPropagation(); const open = !bar.classList.contains('menu-open'); set(open); if (open) menu.querySelector('a')?.focus(); });
   menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) set(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (bar.classList.contains('menu-open') && !bar.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bar.classList.contains('menu-open')) { set(false); btn.focus(); } });
+  const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 24);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
 /** يملأ الاسم في الترويسة والتذييل في كل الصفحات */
