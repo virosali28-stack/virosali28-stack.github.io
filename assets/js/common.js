@@ -109,14 +109,33 @@ export function setYear() {
   document.querySelectorAll('[data-year]').forEach((n) => { n.textContent = String(new Date().getFullYear()); });
 }
 
+/** قائمة الشريط العلوي */
+export function setupMenu() {
+  const btn = document.getElementById('menu-btn');
+  const menu = document.getElementById('menu');
+  if (!btn || !menu) return;
+  const set = (open) => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.firstElementChild.textContent = open ? 'إغلاق' : 'القائمة';
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(menu.hidden); if (!menu.hidden) menu.querySelector('a')?.focus(); });
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
+}
+
 /** يملأ الاسم في الترويسة والتذييل في كل الصفحات */
 export async function fillChrome() {
   setupThemeToggle();
+  setupMenu();
   setYear();
   try {
     const p = await loadJSON('assets/data/profile.json');
     document.querySelectorAll('[data-bind="name"]').forEach((n) => { n.textContent = p.name || ''; });
     document.querySelectorAll('[data-bind="title"]').forEach((n) => { n.textContent = p.title || ''; });
+    const hasCerts = (p.certificates || []).some((x) => x && String(x.title || '').trim());
+    document.querySelectorAll('[data-certs-link]').forEach((n) => { n.hidden = !hasCerts; });
     return p;
   } catch (e) { return null; }
 }

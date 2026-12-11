@@ -9,7 +9,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/learn.js"></script>
@@ -18,13 +18,16 @@
   <a class="skip" href="#lesson">انتقل إلى الدرس</a>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="./"><img class="brand-mark" src="assets/img/logo.svg" alt="" width="34" height="34"><span data-bind="name">علي غازي شكور</span></a>
-      <nav class="nav" aria-label="القائمة الرئيسية">
-        <a class="nav-optional" href="./">الرئيسية</a>
-        <a href="learn.html" aria-current="page">التعلّم</a>
-        <a href="library.html">المكتبة</a>
-        <a class="nav-optional" href="./#contact">تواصل</a>
-        <button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+      <a class="brand" href="./"><span class="brand-letter" aria-hidden="true">ع</span><span data-bind="name">علي غازي شكور</span></a>
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span>القائمة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
+      <nav class="menu" id="menu" hidden aria-label="القائمة الرئيسية">
+        <a href="./">الرئيسية</a>
+        <a href="./#about">نبذة عني</a>
+        <a href="./#certificates" data-certs-link hidden>الشهادات</a>
+        <a href="learn.html" aria-current="page">الدروس</a>
+        <a href="library.html">مكتبة المتدربين</a>
+        <a href="./#contact">تواصل معي</a>
+        <div class="menu-row"><span>الوضع الداكن</span><button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button></div>
       </nav>
     </div>
   </header>

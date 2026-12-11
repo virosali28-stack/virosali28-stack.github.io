@@ -18,7 +18,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/home.js"></script>
@@ -26,43 +26,37 @@
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
 
-  <header class="site-header site-header--dark">
+  <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="./">
-        <img class="brand-mark" src="assets/img/logo.svg" alt="" width="34" height="34">
-        <span data-bind="name">علي غازي شكور</span>
-      </a>
-      <nav class="nav" aria-label="القائمة الرئيسية">
-        <a class="nav-optional" href="#about">نبذة</a>
-        <a class="nav-optional" href="#certificates" id="nav-certs">الشهادات</a>
-        <a href="learn.html">التعلّم</a>
-        <a href="library.html" id="nav-library">المكتبة</a>
-        <a href="#contact">تواصل</a>
-        <button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+      <a class="brand" href="./"><span class="brand-letter" aria-hidden="true">ع</span><span data-bind="name">علي غازي شكور</span></a>
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span>القائمة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
+      <nav class="menu" id="menu" hidden aria-label="القائمة الرئيسية">
+        <a href="./">الرئيسية</a>
+        <a href="./#about">نبذة عني</a>
+        <a href="./#certificates" data-certs-link hidden>الشهادات</a>
+        <a href="learn.html">الدروس</a>
+        <a href="library.html">مكتبة المتدربين</a>
+        <a href="./#contact">تواصل معي</a>
+        <div class="menu-row"><span>الوضع الداكن</span><button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button></div>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="hero-name">
-      <img class="hero-net" src="assets/img/hero-net.svg" alt="" aria-hidden="true">
-      <div class="wrap">
+    <section class="hero2" aria-labelledby="hero-title">
+      <img class="hero2-bg" src="assets/img/hero-office.webp" alt="" aria-hidden="true">
+      <img class="hero2-person" id="hero-photo" src="assets/img/profile-cutout.webp" alt="صورة علي غازي شكور" fetchpriority="high">
+      <div class="hero2-shade" aria-hidden="true"></div>
+      <svg class="hero2-icon" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6v72a12 12 0 0 0 12 12h72"/><path d="M30 64 52 42l13 12 26-28"/></svg>
+      <div class="wrap hero2-content">
         <div>
-          <p class="hero-kicker" data-bind="title">رئيس مبرمجين أقدم</p>
-          <h1 class="hero-name" id="hero-name" data-bind="name">علي غازي شكور</h1>
-          <p class="hero-title" data-bind="tagline"></p>
-          <p class="hero-degree" id="hero-degree" hidden><span data-bind="degree"></span></p>
-          <div class="hero-actions">
-            <a class="btn btn--primary" href="learn.html">ابدأ التعلّم مجانًا</a>
-            <a class="btn btn--ghost-light" href="#contact">تواصل معي</a>
+          <p class="hero2-eyebrow" data-bind="eyebrow">ماجستير الذكاء الاصطناعي، معالجة اللغة الطبيعية</p>
+          <h1 class="hero2-title" id="hero-title" data-bind="hero_title">خبير الذكاء الاصطناعي ومعالجة اللغة.</h1>
+          <p class="hero2-text" data-bind="hero_text">رئيس مبرمجين أقدم. أبني حلول الذكاء الاصطناعي للمؤسسات، وأعلّمها بالعربية خطوة بخطوة بأمثلة تعمل مباشرة.</p>
+          <div class="hero2-actions">
+            <a class="pill pill--solid" href="learn.html">ابدأ التعلّم</a>
+            <a class="pill pill--ghost" href="#contact">تواصل معي</a>
           </div>
-        </div>
-        <div class="portrait">
-          <div class="portrait-frame" id="portrait">
-            <img src="assets/img/profile.webp" alt="صورة علي غازي شكور" width="800" height="1000" fetchpriority="high">
-          </div>
-          <p class="portrait-badge" data-bind="badge" id="portrait-badge">ماجستير الذكاء الاصطناعي
-معالجة اللغة الطبيعية</p>
         </div>
       </div>
     </section>
@@ -71,6 +65,7 @@
       <div class="wrap about-grid">
         <div class="about-text">
           <div class="section-head"><h2 id="about-title">نبذة عني</h2></div>
+          <p class="about-degree" id="about-degree" hidden><span data-bind="degree"></span></p>
           <p data-bind="bio"></p>
           <div class="chips-static" id="expertise" aria-label="مجالات الخبرة"></div>
         </div>

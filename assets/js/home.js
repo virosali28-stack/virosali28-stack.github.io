@@ -1,17 +1,15 @@
-import { el, icon, safeUrl, loadJSON, setupThemeToggle, setYear } from './common.js';
+import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js';
 
 function bind(key, value) {
   document.querySelectorAll(`[data-bind="${key}"]`).forEach((n) => { n.textContent = value || ''; });
 }
 
 function renderPhoto(p) {
-  const frame = document.getElementById('portrait');
-  const src = safeUrl(p.photo);
-  if (src) {
-    frame.replaceChildren(el('img', { src, alt: 'صورة ' + (p.name || ''), width: 800, height: 1000, fetchpriority: 'high' }));
-  } else {
-    frame.replaceChildren(el('div', { class: 'portrait-fallback' }, el('img', { src: 'assets/img/logo.svg', alt: '' })));
-  }
+  const img = document.getElementById('hero-photo');
+  const src = safeUrl(p.hero_photo);
+  if (src) img.src = src;
+  img.alt = 'صورة ' + (p.name || '');
+  img.classList.toggle('framed', !!p.hero_photo_framed);
 }
 
 function renderExpertise(list = []) {
@@ -26,7 +24,7 @@ function renderServices(services = []) {
 function renderCerts(certs = []) {
   const real = certs.filter((c) => c && String(c.title || '').trim());
   document.getElementById('certificates').hidden = !real.length;
-  document.getElementById('nav-certs').hidden = !real.length;
+  document.querySelectorAll('[data-certs-link]').forEach((n) => { n.hidden = !real.length; });
   document.getElementById('certs-list').replaceChildren(...real.map((c) => {
     const link = safeUrl(c.link);
     const img = safeUrl(c.image);
@@ -97,6 +95,7 @@ function setupForm(formspreeId) {
 
 async function main() {
   setupThemeToggle();
+  setupMenu();
   setYear();
   let p, lessons = [];
   try {
@@ -105,10 +104,12 @@ async function main() {
     bind('bio', 'تعذّر تحميل بيانات الصفحة. افتح الموقع عبر رابطه على الإنترنت.');
     return;
   }
-  for (const k of ['name', 'title', 'tagline', 'bio', 'degree', 'badge']) bind(k, p[k]);
-  document.getElementById('portrait-badge').hidden = !p.badge;
-  document.getElementById('hero-degree').hidden = !p.degree;
-  if (p.degree) document.getElementById('hero-degree').prepend(icon('grad'));
+  for (const k of ['name', 'title', 'bio', 'degree']) bind(k, p[k]);
+  // نصوص الواجهة: تبقى النصوص الافتراضية إذا لم تُحدَّد في لوحة التحكم
+  for (const k of ['eyebrow', 'hero_title', 'hero_text']) if (p[k]) bind(k, p[k]);
+  const deg = document.getElementById('about-degree');
+  deg.hidden = !p.degree;
+  if (p.degree) deg.prepend(icon('grad'));
   renderPhoto(p);
   renderExpertise(p.expertise);
   renderServices(p.services);
@@ -119,8 +120,6 @@ async function main() {
   if (p.library && p.library.show !== false) {
     bind('library-text', p.library.text);
     document.getElementById('library').hidden = false;
-  } else {
-    document.getElementById('nav-library').hidden = true;
   }
   try { if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); } catch (e) {}
 }
