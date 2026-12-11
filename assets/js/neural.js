@@ -35,14 +35,14 @@ if (canvas && canvas.getContext) {
   function spawn() {
     const firstLayer = edges.filter((e) => e.a.l === 0);
     const e = firstLayer[Math.floor(Math.random() * firstLayer.length)];
-    if (e) pulses.push({ e, t: 0, gold: Math.random() < 0.18, speed: 0.45 + Math.random() * 0.35 });
+    if (e) pulses.push({ e, t: 0, gold: Math.random() < 0.3, speed: 0.45 + Math.random() * 0.35 });
   }
 
   function draw(dt) {
     ctx.clearRect(0, 0, W, H);
     ctx.lineWidth = 1;
     for (const { a, b } of edges) {
-      ctx.strokeStyle = 'rgba(142, 194, 255, 0.10)';
+      ctx.strokeStyle = 'rgba(143, 209, 207, 0.11)';
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
     // الإشارات
@@ -58,7 +58,7 @@ if (canvas && canvas.getContext) {
         continue;
       }
       const x = a.x + (b.x - a.x) * p.t, y = a.y + (b.y - a.y) * p.t;
-      const col = p.gold ? '201, 162, 39' : '77, 148, 255';
+      const col = p.gold ? '217, 174, 79' : '120, 205, 200';
       const g = ctx.createLinearGradient(a.x, a.y, x, y);
       g.addColorStop(Math.max(0, 1 - 0.35 / Math.max(p.t, 0.01)), `rgba(${col}, 0)`);
       g.addColorStop(1, `rgba(${col}, 0.75)`);
@@ -73,10 +73,10 @@ if (canvas && canvas.getContext) {
     for (const n of nodes) {
       n.glow = Math.max(0, n.glow - dt * 1.4);
       if (n.glow > 0) {
-        ctx.fillStyle = `rgba(77, 148, 255, ${0.25 * n.glow})`;
+        ctx.fillStyle = `rgba(120, 205, 200, ${0.25 * n.glow})`;
         ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 9 * n.glow, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = `rgba(190, 215, 255, ${0.35 + 0.5 * n.glow})`;
+      ctx.fillStyle = `rgba(200, 235, 232, ${0.35 + 0.5 * n.glow})`;
       ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
     }
   }
