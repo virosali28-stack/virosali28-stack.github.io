@@ -576,3 +576,41 @@ table.sheet thead th, table.sheet tbody th { background: color-mix(in srgb, var(
 }
 .portrait-preview { width: min(100%, 16rem); aspect-ratio: 4 / 5; object-fit: cover; object-position: 54% 28%; border-radius: 22px; border: 1px solid var(--line); }
 @media (max-width: 480px) { .hero2-badge--b { display: none; } .hero2-badge--a { inset-inline-start: -.8rem; } }
+
+/* الشبكة العصبية الحية */
+.hero2-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.hero2-net { opacity: .25; }
+
+/* كيف تتعلم الآلة؟ */
+.how-learn { background: var(--surface); }
+.learn-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 2rem); }
+.ltype { display: grid; align-content: start; gap: .45rem; }
+.ltype-art { width: 100%; height: auto; aspect-ratio: 260 / 150; background: radial-gradient(circle at 50% 40%, #12284D, #0A1A33); border-radius: 20px; padding: 12px; margin-bottom: .8rem; overflow: visible; }
+.ltype h3 { font-size: var(--step-1); }
+.ltype-en { direction: ltr; text-align: end; color: var(--accent); font-weight: 600; font-size: var(--step--1); }
+.ltype > p:not(.ltype-en) { color: var(--muted); }
+.ltype-uses { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.ltype-uses li { font-size: .82rem; padding: .3rem .75rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); }
+.ltype-art .dot { fill: #8EC2FF; } .ltype-art .dot.a { fill: #4D94FF; } .ltype-art .dot.b { fill: #C9A227; } .ltype-art .dot.c { fill: #14B8A6; }
+.ltype-art .tag { fill: none; stroke-width: 2; } .ltype-art .tag.a { stroke: #4D94FF; } .ltype-art .tag.b { stroke: #C9A227; }
+.ltype-art .flow { fill: none; stroke: #8EC2FF; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ltype-art .flow.gold { stroke: #C9A227; }
+.ltype-art .box { fill: #12305F; stroke: #4D94FF; stroke-width: 1.5; }
+.ltype-art .mini-net circle { fill: #8EC2FF; } .ltype-art .mini-net path { stroke: rgba(142, 194, 255, .55); stroke-width: 1.2; fill: none; }
+.ltype-art .pred { stroke: #fff; stroke-width: 2.5; }
+.ltype-art .raw circle { fill: #64748B; }
+.ltype-art .ring { fill: none; stroke-width: 1.6; stroke-dasharray: 4 4; } .ltype-art .ring.a { stroke: #4D94FF; } .ltype-art .ring.b { stroke: #C9A227; } .ltype-art .ring.c { stroke: #14B8A6; }
+.ltype-art .visor { fill: #0A1A33; } .ltype-art .eye { fill: #8EC2FF; } .ltype-art .stroke { stroke: #4D94FF; stroke-width: 2; }
+.ltype-art .grid { fill: #12305F; stroke: #4D94FF; stroke-width: 1.5; } .ltype-art .gridline { stroke: rgba(142, 194, 255, .35); stroke-width: 1; }
+.ltype-art .goal { fill: #C9A227; }
+.ltype-art .lbl { fill: #C3CEE0; font: 600 12px var(--font-body); text-anchor: middle; } .ltype-art .lbl.gold { fill: #E3C25A; }
+.how-cta { margin-top: 2rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .ltype-art .pred { animation: lt-pulse 2.6s ease-in-out infinite; transform-origin: 240px 72px; }
+  .ltype-art .mini-net circle { animation: lt-fire 2.6s ease-in-out infinite; }
+  .ltype-art .mini-net circle:nth-child(n+3) { animation-delay: .4s; } .ltype-art .mini-net circle:nth-child(6) { animation-delay: .8s; }
+  @keyframes lt-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  @keyframes lt-fire { 0%, 100% { fill: #8EC2FF; } 50% { fill: #E3C25A; } }
+}
+@media (max-width: 900px) { .learn-types { grid-template-columns: 1fr; max-width: 34rem; } }
+[dir="rtl"] .ltype-art.flip { transform: scaleX(-1); } /* اتجاه التدفق من اليمين إلى اليسار */

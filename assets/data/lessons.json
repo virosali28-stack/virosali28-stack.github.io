@@ -33,6 +33,17 @@
     "content": "assets/lessons/03-data-visualization.md"
   },
   {
+    "id": "learning-types",
+    "title": "أنواع التعلم في الذكاء الاصطناعي",
+    "en": "Supervised, Unsupervised & Reinforcement Learning",
+    "summary": "الأنواع الثلاثة الكبرى بأمثلة تعمل: تنبؤ بنجاح الطلاب، واكتشاف شرائح العملاء، وروبوت يتعلم الخروج من متاهة بالتجربة والمكافأة.",
+    "minutes": 50,
+    "level": "مبتدئ",
+    "cover": "assets/img/lessons/learning-types-4.webp",
+    "notebook": "notebooks/learning-types.ipynb",
+    "content": "assets/lessons/learning-types.md"
+  },
+  {
     "id": "04-machine-learning",
     "title": "التعلم الآلي",
     "en": "Machine Learning",

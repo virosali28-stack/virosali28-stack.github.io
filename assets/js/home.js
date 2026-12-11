@@ -114,6 +114,11 @@ async function main() {
   renderServices(p.services);
   renderCerts(p.certificates);
   renderPath(lessons);
+  if (lessons.length) {
+    document.querySelectorAll('[data-lesson-count]').forEach((n) => { n.textContent = lessons.length + ' دروس'; });
+    const nbs = lessons.filter((l) => l.notebook).length;
+    document.querySelectorAll('[data-notebook-count]').forEach((n) => { n.textContent = nbs + ' دفاتر Jupyter'; });
+  }
   renderContact(p.contact);
   setupForm(p.formspree);
   if (p.library && p.library.show !== false) {
