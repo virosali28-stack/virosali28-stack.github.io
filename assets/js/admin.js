@@ -201,7 +201,7 @@ function moveBtns(arr, i, redraw, section) {
 /* ---------- الصورة الشخصية ---------- */
 function buildPhoto(root) {
   let result = null;
-  const preview = el('img', { alt: 'معاينة صورة الواجهة', class: 'cover-preview' });
+  const preview = el('img', { alt: 'معاينة صورة الواجهة', class: 'portrait-preview' });
   preview.src = S.profile.hero_image || 'assets/img/hero-ali-ai.webp';
   const st = el('p', { class: 'status-line' });
   const choose = async () => {
@@ -209,7 +209,7 @@ function buildPhoto(root) {
     if (!f) return;
     if (f.size > 20 * MB) { status(st, 'الصورة كبيرة جدًا. اختر صورة أصغر من 20 م.ب.', 'error'); return; }
     status(st, 'جارٍ تجهيز الصورة…');
-    result = await processImage(f, { w: 1600, h: 1200, focusY: 0.4 });   // نسبة 4:3 مثل إطار الواجهة
+    result = await processImage(f, { w: 1000, h: 1250, focusY: 0.2 });   // نسبة 4:5 مثل إطار الواجهة
     preview.src = result.url;
     status(st, 'هذه معاينة الصورة كما ستظهر في إطار الواجهة. احفظ إذا أعجبتك.');
     markDirty('photo');
@@ -217,7 +217,7 @@ function buildPhoto(root) {
   root.append(
     el('h2', { text: 'صورة الواجهة' }),
     el('div', { class: 'card' },
-      el('p', { text: 'تظهر هذه الصورة في إطار كبير في واجهة الموقع. أفضل نتيجة: صورة أفقية بنسبة 4:3، يظهر فيها وجهك بوضوح في المنتصف.' }),
+      el('p', { text: 'تظهر هذه الصورة في إطار عمودي بجانب العنوان في واجهة الموقع. تُقصّ تلقائيًا بنسبة 4:5 من منتصف الصورة، فاختر صورة يظهر فيها وجهك في الوسط.' }),
       preview,
       el('div', {}, el('button', { class: 'btn', type: 'button', onclick: choose }, icon('image'), 'اختيار صورة جديدة')),
       st),

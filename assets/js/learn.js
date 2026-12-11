@@ -1,4 +1,5 @@
 import { el, icon, safeUrl, loadJSON, loadText, fillChrome, renderMarkdown, colabUrl } from './common.js';
+import { renderNotebook } from './preview.js';
 
 const $ = (id) => document.getElementById(id);
 let lessons = [];
@@ -53,7 +54,20 @@ async function showLesson(id) {
   try {
     const md = await loadText(l.content);
     if (lessons[idx] !== l) return;
+    const nbBox = el('div', { class: 'nb-box', hidden: true });
+    const nbBtn = nb ? el('button', { class: 'btn', type: 'button' }, icon('notebook'), 'معاينة دفتر Jupyter هنا') : null;
+    nbBtn?.addEventListener('click', async () => {
+      if (!nbBox.hidden) { nbBox.hidden = true; nbBtn.lastChild.textContent = 'معاينة دفتر Jupyter هنا'; return; }
+      nbBox.hidden = false; nbBtn.lastChild.textContent = 'إخفاء الدفتر';
+      if (!nbBox.childElementCount) {
+        nbBox.append(el('p', { class: 'muted', text: 'جارٍ تحميل الدفتر…' }));
+        try { nbBox.replaceChildren(renderNotebook(await loadJSON(l.notebook))); }
+        catch (e) { nbBox.replaceChildren(el('p', { text: 'تعذّر تحميل الدفتر.' })); }
+      }
+      nbBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     $('l-body').replaceChildren(...renderMarkdown(md),
+      nbBtn ? el('div', { class: 'nb-section' }, el('h2', { text: 'الدفتر الكامل' }), el('p', { class: 'muted', text: 'كل خلايا الكود مع مخرجاتها الحقيقية ورسومها، كما تظهر في Jupyter.' }), nbBtn, nbBox) : '',
       el('div', { class: 'notice notice--gold' },
         el('strong', { text: 'جرّب بنفسك: ' }),
         'كل أمثلة هذا الدرس موجودة كاملة في دفتر Jupyter مع مخرجاتها. حمّله وافتحه في Jupyter أو VS Code، أو ارفعه إلى Google Colab وشغّل الخلايا بالترتيب.'));

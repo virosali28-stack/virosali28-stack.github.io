@@ -15,8 +15,9 @@ function renderExpertise(list = []) {
 }
 
 function renderServices(services = []) {
-  document.getElementById('services-list').replaceChildren(...services.filter((s) => s && s.title).map((s) =>
-    el('li', {}, el('h3', { text: s.title }), s.text ? el('p', { text: s.text }) : null)));
+  const icons = ['grad', 'book', 'award', 'files', 'notebook', 'user'];
+  document.getElementById('services-list').replaceChildren(...services.filter((s) => s && s.title).map((s, i) =>
+    el('li', {}, el('span', { class: 'svc-icon' }, icon(icons[i % icons.length])), el('h3', { text: s.title }), s.text ? el('p', { text: s.text }) : null)));
 }
 
 function renderCerts(certs = []) {

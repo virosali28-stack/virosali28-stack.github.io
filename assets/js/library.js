@@ -1,4 +1,5 @@
 import { el, icon, fillChrome, toast } from './common.js';
+import { renderPreview, PREVIEWABLE } from './preview.js';
 import {
   unlock, fetchBytes, decryptBytes, VAULT_DIR, VaultError,
   kindOf, KIND_LABEL, mimeOf, previewMode, formatSize, formatDate
@@ -199,8 +200,11 @@ async function openViewer(f) {
   $('viewer-close').focus();
 
   const body = $('viewer-body');
+  body.classList.remove('viewer-body--doc');
+  const ext = (/\.([^.]+)$/.exec(f.name) || [])[1]?.toLowerCase() || '';
   const mode = previewMode(f.name);
-  if (!mode) {
+  const rich = PREVIEWABLE.includes(ext) && !['pdf', 'image', 'video', 'audio'].includes(mode);
+  if (!mode && !rich) {
     body.replaceChildren(el('div', { class: 'empty' },
       el('strong', { text: 'لا تتوفر معاينة لهذا النوع' }),
       f.desc || 'حمّل الملف لفتحه على جهازك.'));
@@ -212,18 +216,20 @@ async function openViewer(f) {
     const url = await getBlobUrl(f, prog.update);
     if (state.current !== f) return;
     let node;
-    if (mode === 'pdf') node = el('iframe', { src: url, title: f.name });
+    if (rich) {
+      const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      node = await renderPreview(f.name, bytes);
+      body.classList.add('viewer-body--doc');
+    }
+    else if (mode === 'pdf') node = el('iframe', { src: url, title: f.name });
     else if (mode === 'image') node = el('img', { src: url, alt: f.name });
     else if (mode === 'video') node = el('video', { src: url, controls: true, playsinline: true });
     else if (mode === 'audio') node = el('audio', { src: url, controls: true });
-    else {
-      const text = await (await fetch(url)).text();
-      node = el('pre', { dir: 'auto', text: text.length > 300000 ? text.slice(0, 300000) + '\n…' : text });
-    }
-    body.replaceChildren(node);
+    if (state.current !== f) return;
+    body.replaceChildren(node || el('div', { class: 'empty' }, el('strong', { text: 'لا تتوفر معاينة لهذا الملف' })));
   } catch (ex) {
     if (state.current !== f) return;
-    body.replaceChildren(el('div', { class: 'empty' }, el('strong', { text: 'تعذّر فتح الملف' }), ex.message || ''));
+    body.replaceChildren(el('div', { class: 'empty' }, el('strong', { text: 'تعذّرت معاينة الملف' }), (ex.message || '') + ' يمكنك تحميله وفتحه على جهازك.'));
   }
 }
 
