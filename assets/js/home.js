@@ -6,10 +6,8 @@ function bind(key, value) {
 
 function renderPhoto(p) {
   const img = document.getElementById('hero-photo');
-  const src = safeUrl(p.hero_photo);
+  const src = safeUrl(p.hero_image);
   if (src) img.src = src;
-  img.alt = 'صورة ' + (p.name || '');
-  img.classList.toggle('framed', !!p.hero_photo_framed);
 }
 
 function renderExpertise(list = []) {

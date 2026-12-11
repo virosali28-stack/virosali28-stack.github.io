@@ -109,7 +109,7 @@ async function login(cfg, remember) {
 /* ============ الأقسام ============ */
 const TABS = [
   { id: 'profile', label: 'المعلومات الشخصية', icon: 'user', build: buildProfile },
-  { id: 'photo', label: 'الصورة الشخصية', icon: 'image', build: buildPhoto },
+  { id: 'photo', label: 'صورة الواجهة', icon: 'image', build: buildPhoto },
   { id: 'certs', label: 'الشهادات', icon: 'award', build: buildCerts },
   { id: 'lessons', label: 'الدروس', icon: 'book', build: buildLessons },
   { id: 'files', label: 'ملفات المكتبة', icon: 'lock', build: buildFiles }
@@ -199,88 +199,33 @@ function moveBtns(arr, i, redraw, section) {
 }
 
 /* ---------- الصورة الشخصية ---------- */
-/** إزالة الخلفية الفاتحة المتصلة بأطراف الصورة (تناسب صور الاستوديو ذات الخلفية البيضاء) */
-async function cutoutImage(file, maxW = 900) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('تعذّر قراءة الصورة.')); i.src = url; });
-    const s = Math.min(1, maxW / img.naturalWidth);
-    const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
-    const canvas = el('canvas'); canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, w, h);
-    const data = ctx.getImageData(0, 0, w, h);
-    const px = data.data;
-    // منطقة القميص في الوسط أسفل الرقبة محمية حتى لا تُحذف الياقة البيضاء
-    const guard = (k) => { const x = k % w, y = (k - x) / w; return y > h * 0.58 && x > w * 0.32 && x < w * 0.68; };
-    const bright = (i) => { if (guard(i / 4)) return false; const r = px[i], g = px[i + 1], b = px[i + 2]; const mn = Math.min(r, g, b), mx = Math.max(r, g, b); return mn > 222 && mx - mn < 24; };
-    const seen = new Uint8Array(w * h);
-    const stack = [];
-    const push = (x, y) => { const k = y * w + x; if (!seen[k] && bright(k * 4)) { seen[k] = 1; stack.push(k); } };
-    for (let x = 0; x < w; x++) push(x, 0);
-    for (let y = 0; y < Math.floor(h * 0.75); y++) { push(0, y); push(w - 1, y); }
-    while (stack.length) {
-      const k = stack.pop(), x = k % w, y = (k - x) / w;
-      if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y);
-      if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1);
-    }
-    let removed = 0;
-    for (let k = 0; k < w * h; k++) if (seen[k]) { px[k * 4 + 3] = 0; removed++; }
-    // تنعيم الحافة: تخفيف شفافية البكسلات المجاورة للخلفية
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-      const k = y * w + x;
-      if (!seen[k] && (seen[k - 1] || seen[k + 1] || seen[k - w] || seen[k + w])) px[k * 4 + 3] = 150;
-    }
-    ctx.putImageData(data, 0, 0);
-    let blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.88));
-    if (!blob || blob.type !== 'image/webp') blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-    return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: blob.type === 'image/webp' ? 'webp' : 'png', url: URL.createObjectURL(blob), ratio: removed / (w * h) };
-  } finally { URL.revokeObjectURL(url); }
-}
-
 function buildPhoto(root) {
-  let chosen = null, result = null, focusY = 0.15;
-  const preview = el('img', { alt: 'معاينة الصورة على خلفية الموقع' });
-  preview.src = S.profile.hero_photo || 'assets/img/profile-cutout.webp';
-  const box = el('div', { class: 'photo-stage' }, preview);
-  const cut = el('input', { type: 'checkbox', id: 'cut-bg' }); cut.checked = true;
-  const slider = el('input', { type: 'range', min: 0, max: 100, value: 15, id: 'focus-y', disabled: true });
+  let result = null;
+  const preview = el('img', { alt: 'معاينة صورة الواجهة', class: 'cover-preview' });
+  preview.src = S.profile.hero_image || 'assets/img/hero-ali-ai.webp';
   const st = el('p', { class: 'status-line' });
-  const render = async () => {
-    if (!chosen) return;
-    status(st, 'جارٍ تجهيز الصورة…');
-    result = cut.checked ? await cutoutImage(chosen) : await processImage(chosen, { w: 800, h: 1000, focusY });
-    preview.src = result.url;
-    box.classList.toggle('framed', !cut.checked);
-    slider.disabled = cut.checked;
-    if (cut.checked && result.ratio < 0.15) status(st, 'لم تُزل خلفية تُذكر. يبدو أن خلفية الصورة ليست بيضاء؛ ألغِ خيار إزالة الخلفية لتظهر الصورة داخل إطار.', 'error');
-    else status(st, 'هذه معاينة على خلفية الموقع. احفظ إذا أعجبتك.');
-    markDirty('photo');
-  };
-  cut.addEventListener('change', render);
-  slider.addEventListener('input', () => { focusY = slider.value / 100; render(); });
   const choose = async () => {
     const [f] = await pickFile('image/*');
     if (!f) return;
     if (f.size > 20 * MB) { status(st, 'الصورة كبيرة جدًا. اختر صورة أصغر من 20 م.ب.', 'error'); return; }
-    chosen = f; await render();
+    status(st, 'جارٍ تجهيز الصورة…');
+    result = await processImage(f, { w: 1600, h: 1200, focusY: 0.4 });   // نسبة 4:3 مثل إطار الواجهة
+    preview.src = result.url;
+    status(st, 'هذه معاينة الصورة كما ستظهر في إطار الواجهة. احفظ إذا أعجبتك.');
+    markDirty('photo');
   };
   root.append(
-    el('h2', { text: 'الصورة الشخصية' }),
+    el('h2', { text: 'صورة الواجهة' }),
     el('div', { class: 'card' },
-      el('div', { class: 'photo-editor' }, box,
-        el('div', { class: 'panel' },
-          el('p', { text: 'تظهر صورتك في واجهة الموقع فوق الخلفية الخضراء. أفضل نتيجة: صورة رسمية بخلفية بيضاء، من الرأس إلى منتصف الجسم.' }),
-          el('div', {}, el('button', { class: 'btn', type: 'button', onclick: choose }, icon('image'), 'اختيار صورة جديدة')),
-          el('label', { class: 'row', for: 'cut-bg' }, cut, el('span', { text: 'إزالة الخلفية البيضاء تلقائيًا' })),
-          el('div', { class: 'field' }, el('label', { for: 'focus-y', text: 'موضع القصّ العمودي (عند عدم إزالة الخلفية)' }), slider),
-          st))),
+      el('p', { text: 'تظهر هذه الصورة في إطار كبير في واجهة الموقع. أفضل نتيجة: صورة أفقية بنسبة 4:3، يظهر فيها وجهك بوضوح في المنتصف.' }),
+      preview,
+      el('div', {}, el('button', { class: 'btn', type: 'button', onclick: choose }, icon('image'), 'اختيار صورة جديدة')),
+      st),
     savebar('حفظ الصورة', async (prog) => {
       if (!result) throw new Error('اختر صورة جديدة أولًا.');
-      const path = `assets/img/hero-photo-${randomId().slice(0, 8)}.${result.ext}`;   // اسم جديد في كل مرة لتجاوز ذاكرة المتصفح
-      S.profile.hero_photo = path;
-      S.profile.hero_photo_framed = !cut.checked;
-      await saveProfileChanges([{ path, content: result.bytes }], 'تحديث الصورة الشخصية', prog);
+      const path = `assets/img/hero-${randomId().slice(0, 8)}.${result.ext}`;   // اسم جديد في كل مرة لتجاوز ذاكرة المتصفح
+      S.profile.hero_image = path;
+      await saveProfileChanges([{ path, content: result.bytes }], 'تحديث صورة الواجهة', prog);
       S.dirty.delete('photo');
     })
   );
