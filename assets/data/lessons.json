@@ -1,0 +1,90 @@
+[
+  {
+    "id": "01-data-processing",
+    "title": "معالجة البيانات",
+    "en": "Data Processing",
+    "summary": "حوّل البيانات الخام المليئة بالنقص والتكرار والقيم الشاذة إلى جدول نظيف جاهز للتحليل.",
+    "minutes": 35,
+    "level": "مبتدئ",
+    "cover": "assets/img/lessons/01-data-processing-2.webp",
+    "notebook": "notebooks/01-data-processing.ipynb",
+    "content": "assets/lessons/01-data-processing.md"
+  },
+  {
+    "id": "02-data-analysis",
+    "title": "تحليل البيانات",
+    "en": "Data Analysis",
+    "summary": "اطرح أسئلة العمل وأجب عنها بالأرقام: التجميع والجداول المحورية والاتجاهات والارتباط واختبار الفرضيات.",
+    "minutes": 40,
+    "level": "مبتدئ",
+    "cover": "assets/img/lessons/02-data-analysis-1.webp",
+    "notebook": "notebooks/02-data-analysis.ipynb",
+    "content": "assets/lessons/02-data-analysis.md"
+  },
+  {
+    "id": "03-data-visualization",
+    "title": "تصور البيانات",
+    "en": "Data Visualization",
+    "summary": "اختر الرسم المناسب لكل سؤال، وارسم بـ matplotlib وseaborn رسومًا تروي قصة واضحة.",
+    "minutes": 35,
+    "level": "مبتدئ",
+    "cover": "assets/img/lessons/03-data-visualization-1.webp",
+    "notebook": "notebooks/03-data-visualization.ipynb",
+    "content": "assets/lessons/03-data-visualization.md"
+  },
+  {
+    "id": "04-machine-learning",
+    "title": "التعلم الآلي",
+    "en": "Machine Learning",
+    "summary": "افهم التصنيف والانحدار والتجميع، وطبّقها بأمثلة عملية بمكتبة scikit-learn.",
+    "minutes": 45,
+    "level": "متوسط",
+    "cover": "assets/img/lessons/04-machine-learning-1.webp",
+    "notebook": "notebooks/04-machine-learning.ipynb",
+    "content": "assets/lessons/04-machine-learning.md"
+  },
+  {
+    "id": "05-model-building",
+    "title": "بناء النماذج",
+    "en": "Model Building",
+    "summary": "ابنِ نموذجًا للتنبؤ بمغادرة العملاء: خطوط المعالجة، ومقارنة الخوارزميات، وضبط المعاملات، والحفظ.",
+    "minutes": 50,
+    "level": "متوسط",
+    "cover": "assets/img/lessons/05-model-building-1.webp",
+    "notebook": "notebooks/05-model-building.ipynb",
+    "content": "assets/lessons/05-model-building.md"
+  },
+  {
+    "id": "06-model-evaluation",
+    "title": "تقييم النماذج",
+    "en": "Model Evaluation",
+    "summary": "تجاوز الدقة إلى مصفوفة الالتباس والاستدعاء ومنحنى ROC، واكشف فرط التخصيص.",
+    "minutes": 45,
+    "level": "متوسط",
+    "cover": "assets/img/lessons/06-model-evaluation-2.webp",
+    "notebook": "notebooks/06-model-evaluation.ipynb",
+    "content": "assets/lessons/06-model-evaluation.md"
+  },
+  {
+    "id": "07-deep-learning",
+    "title": "التعلم العميق",
+    "en": "Deep Learning",
+    "summary": "ابنِ خلية عصبية من الصفر، ثم درّب شبكة عميقة تتعرف على الأرقام المكتوبة بخط اليد.",
+    "minutes": 55,
+    "level": "متقدم",
+    "cover": "assets/img/lessons/07-deep-learning-3.webp",
+    "notebook": "notebooks/07-deep-learning.ipynb",
+    "content": "assets/lessons/07-deep-learning.md"
+  },
+  {
+    "id": "08-nlp",
+    "title": "معالجة اللغة الطبيعية",
+    "en": "Natural Language Processing",
+    "summary": "صنّف آراء العملاء المكتوبة بالعربية: توحيد النص، وTF-IDF، والتدريب، والتفسير، والطريق إلى المحوّلات.",
+    "minutes": 55,
+    "level": "متقدم",
+    "cover": "assets/img/lessons/08-nlp-1.webp",
+    "notebook": "notebooks/08-nlp.ipynb",
+    "content": "assets/lessons/08-nlp.md"
+  }
+]

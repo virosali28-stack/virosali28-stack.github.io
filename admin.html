@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://api.github.com blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>لوحة التحكم</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/admin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img class="brand-mark" src="assets/img/logo.svg" alt="" width="34" height="34"><span>لوحة التحكم</span></a>
+      <nav class="nav" aria-label="القائمة">
+        <a href="./" target="_blank" rel="noopener">عرض الموقع</a>
+        <button class="btn btn--small" id="logout-btn" type="button" hidden>خروج</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap admin-main" id="main">
+    <!-- تسجيل الدخول -->
+    <section id="login" class="panel" aria-labelledby="login-title">
+      <div>
+        <h1 id="login-title">لوحة التحكم</h1>
+        <p class="muted">عدّل معلوماتك وصورتك وشهاداتك ودروسك وملفات المكتبة من هنا. كل حفظ يُرسل مباشرة إلى مستودعك على GitHub، ويظهر في الموقع خلال دقيقة أو دقيقتين.</p>
+      </div>
+      <form id="login-form" class="card">
+        <div class="grid-2">
+          <div class="field"><label for="gh-owner">اسم المستخدم على GitHub</label><input class="input" id="gh-owner" dir="ltr" autocomplete="username" required placeholder="ali-ghazi"></div>
+          <div class="field"><label for="gh-repo">اسم المستودع</label><input class="input" id="gh-repo" dir="ltr" required placeholder="ali-ghazi.github.io"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="gh-token">رمز الدخول (Fine-grained Token)</label><input class="input" id="gh-token" type="password" dir="ltr" autocomplete="off" required placeholder="github_pat_…"></div>
+          <div class="field"><label for="gh-branch">الفرع</label><input class="input" id="gh-branch" dir="ltr" value="main" required></div>
+        </div>
+        <label class="row" for="gh-remember"><input type="checkbox" id="gh-remember"> <span>تذكّرني على هذا الجهاز (لا تفعّله على جهاز مشترك)</span></label>
+        <div class="row"><button class="btn btn--primary" type="submit" id="login-btn">دخول</button></div>
+        <p class="status-line" id="login-status" role="alert"></p>
+      </form>
+      <details class="card">
+        <summary>كيف أحصل على رمز الدخول؟</summary>
+        <ol class="steps-list">
+          <li>ادخل إلى GitHub، ثم <strong>Settings</strong> ثم <strong>Developer settings</strong> ثم <strong>Personal access tokens</strong> ثم <strong>Fine-grained tokens</strong>.</li>
+          <li>اضغط <strong>Generate new token</strong>، واكتب اسمًا مثل «لوحة تحكم الموقع»، واختر مدة صلاحية (مثلًا 90 يومًا).</li>
+          <li>في <strong>Repository access</strong> اختر <strong>Only select repositories</strong> ثم مستودع موقعك فقط.</li>
+          <li>في <strong>Permissions</strong> ثم <strong>Repository permissions</strong> اجعل <strong>Contents</strong> على <strong>Read and write</strong>.</li>
+          <li>اضغط <strong>Generate token</strong>، وانسخ الرمز والصقه هنا. احفظه في مكان آمن، فـ GitHub لا يعرضه مرة أخرى.</li>
+        </ol>
+        <p class="notice notice--gold">الرمز مثل كلمة المرور: لا ترسله لأحد. وإذا شككت أنه تسرّب، احذفه من الصفحة نفسها وأنشئ غيره.</p>
+      </details>
+    </section>
+
+    <!-- اللوحة -->
+    <div id="app" class="admin-layout" hidden>
+      <div class="admin-tabs" role="tablist" aria-label="أقسام لوحة التحكم" id="tabs"></div>
+      <div id="panels"></div>
+    </div>
+  </main>
+</body>
+</html>

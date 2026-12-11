@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; frame-src blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>مكتبة المتدربين</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/library.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img class="brand-mark" src="assets/img/logo.svg" alt="" width="34" height="34"><span data-bind="name">علي غازي شكور</span></a>
+      <nav class="nav" aria-label="القائمة">
+        <a class="nav-optional" href="./">الرئيسية</a>
+        <a class="nav-optional" href="learn.html">التعلّم</a>
+        <button class="btn btn--small" id="lock-btn" type="button" hidden>قفل المكتبة</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="lib-main">
+    <!-- شاشة كلمة المرور -->
+    <section class="wrap" id="gate-section">
+      <div class="gate">
+        <div class="lock-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></div>
+        <h1>مكتبة المتدربين</h1>
+        <p>ملفات الدورات والمحاضرات محمية. أدخل كلمة المرور التي وصلتك لعرضها.</p>
+        <form id="gate-form">
+          <div class="field">
+            <label for="password">كلمة المرور</label>
+            <input class="input" id="password" type="password" autocomplete="current-password" required>
+          </div>
+          <div><button class="btn btn--primary" type="submit" id="unlock-btn">فتح المكتبة</button></div>
+          <p class="gate-error" id="gate-error" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- المكتبة بعد الفتح -->
+    <section class="wrap" id="app" hidden>
+      <div class="lib-head">
+        <h1>مكتبة الملفات</h1>
+        <p class="muted" id="lib-count"></p>
+      </div>
+      <div class="lib-toolbar">
+        <div class="search">
+          <label class="visually-hidden" for="q">ابحث في الملفات</label>
+          <input class="input" id="q" type="search" placeholder="ابحث باسم الملف أو الوصف">
+        </div>
+        <div>
+          <label class="visually-hidden" for="kind">نوع الملف</label>
+          <select class="input" id="kind"><option value="">كل الأنواع</option></select>
+        </div>
+        <div>
+          <label class="visually-hidden" for="sort">الترتيب</label>
+          <select class="input" id="sort">
+            <option value="new">الأحدث أولًا</option>
+            <option value="old">الأقدم أولًا</option>
+            <option value="name">بالاسم</option>
+            <option value="size">بالحجم</option>
+          </select>
+        </div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="التصنيفات"></div>
+      <ul class="file-list" id="file-list"></ul>
+    </section>
+  </main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+    <div class="viewer-head">
+      <div>
+        <h2 id="viewer-title"></h2>
+        <p class="file-meta" id="viewer-meta"></p>
+      </div>
+      <button class="icon-btn" id="viewer-close" type="button" aria-label="إغلاق المعاينة"></button>
+    </div>
+    <div class="viewer-body" id="viewer-body"></div>
+    <div class="viewer-foot">
+      <button class="btn btn--primary" id="viewer-download" type="button">تحميل الملف</button>
+      <button class="btn" id="viewer-copy" type="button">نسخ رابط الملف</button>
+    </div>
+  </aside>
+  <noscript><p class="wrap">تحتاج المكتبة إلى تفعيل JavaScript.</p></noscript>
+</body>
+</html>

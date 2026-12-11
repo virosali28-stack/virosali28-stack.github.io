@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://formspree.io; form-action https://formspree.io; object-src 'none'; base-uri 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>علي غازي شكور | الذكاء الاصطناعي ومعالجة اللغة الطبيعية</title>
+  <meta name="description" content="علي غازي شكور، رئيس مبرمجين أقدم وحاصل على ماجستير في الذكاء الاصطناعي تخصص معالجة اللغة الطبيعية. دروس عربية مجانية في التعلم الآلي والتعلم العميق وتحليل البيانات بأمثلة Jupyter.">
+  <link rel="canonical" href="https://virosali28-stack.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:title" content="علي غازي شكور | الذكاء الاصطناعي ومعالجة اللغة الطبيعية">
+  <meta property="og:description" content="دروس عربية في الذكاء الاصطناعي وتحليل البيانات بأمثلة Jupyter، وتدريب واستشارات.">
+  <meta property="og:url" content="https://virosali28-stack.github.io/">
+  <meta property="og:image" content="https://virosali28-stack.github.io/assets/img/profile-square.webp">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/home.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+
+  <header class="site-header site-header--dark">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <img class="brand-mark" src="assets/img/logo.svg" alt="" width="34" height="34">
+        <span data-bind="name">علي غازي شكور</span>
+      </a>
+      <nav class="nav" aria-label="القائمة الرئيسية">
+        <a class="nav-optional" href="#about">نبذة</a>
+        <a class="nav-optional" href="#certificates" id="nav-certs">الشهادات</a>
+        <a href="learn.html">التعلّم</a>
+        <a href="library.html" id="nav-library">المكتبة</a>
+        <a href="#contact">تواصل</a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-name">
+      <img class="hero-net" src="assets/img/hero-net.svg" alt="" aria-hidden="true">
+      <div class="wrap">
+        <div>
+          <p class="hero-kicker" data-bind="title">رئيس مبرمجين أقدم</p>
+          <h1 class="hero-name" id="hero-name" data-bind="name">علي غازي شكور</h1>
+          <p class="hero-title" data-bind="tagline"></p>
+          <p class="hero-degree" id="hero-degree" hidden><span data-bind="degree"></span></p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="learn.html">ابدأ التعلّم مجانًا</a>
+            <a class="btn btn--ghost-light" href="#contact">تواصل معي</a>
+          </div>
+        </div>
+        <div class="portrait">
+          <div class="portrait-frame" id="portrait">
+            <img src="assets/img/profile.webp" alt="صورة علي غازي شكور" width="800" height="1000" fetchpriority="high">
+          </div>
+          <p class="portrait-badge" data-bind="badge" id="portrait-badge">ماجستير الذكاء الاصطناعي
+معالجة اللغة الطبيعية</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="wrap about-grid">
+        <div class="about-text">
+          <div class="section-head"><h2 id="about-title">نبذة عني</h2></div>
+          <p data-bind="bio"></p>
+          <div class="chips-static" id="expertise" aria-label="مجالات الخبرة"></div>
+        </div>
+        <div>
+          <div class="section-head"><h2>ما أقدّمه</h2></div>
+          <ul class="services" id="services-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="certificates" aria-labelledby="certs-title" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="certs-title">الشهادات المعتمدة</h2>
+          <p>شهادات مهنية في الذكاء الاصطناعي وعلم البيانات.</p>
+        </div>
+        <div class="certs" id="certs-list"></div>
+      </div>
+    </section>
+
+    <section class="section learn-band" id="learn" aria-labelledby="learn-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="learn-title">مسار تعلّم الذكاء الاصطناعي</h2>
+          <p>ثمانية دروس عربية مرتّبة من البيانات الخام إلى معالجة اللغة. كل درس فيه شرح وصور وأمثلة تعمل مباشرة، ودفتر Jupyter كامل تحمّله أو تفتحه في Google Colab.</p>
+        </div>
+        <ol class="path" id="path"></ol>
+        <div class="learn-cta">
+          <a class="btn btn--primary" href="learn.html#01-data-processing">ابدأ بالدرس الأول</a>
+          <span class="muted">مجانًا، ودون تسجيل.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section library-band" id="library" aria-labelledby="library-title" hidden>
+      <div class="wrap">
+        <div>
+          <h2 id="library-title">مكتبة المتدربين</h2>
+          <p data-bind="library-text"></p>
+        </div>
+        <a class="btn btn--gold" href="library.html">ادخل إلى المكتبة</a>
+      </div>
+    </section>
+
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-grid">
+        <div>
+          <div class="section-head">
+            <h2 id="contact-title">تواصل معي</h2>
+            <p>للتدريب المؤسسي والاستشارات ومشاريع الذكاء الاصطناعي.</p>
+          </div>
+          <div class="contact-cards" id="contact-list"></div>
+        </div>
+        <form class="contact-form" id="contact-form" hidden novalidate>
+          <div class="section-head"><h2>أرسل رسالة</h2></div>
+          <div class="field"><label for="cf-name">الاسم</label><input class="input" id="cf-name" name="name" autocomplete="name" required></div>
+          <div class="field"><label for="cf-email">البريد الإلكتروني</label><input class="input" id="cf-email" name="email" type="email" autocomplete="email" dir="ltr" required></div>
+          <div class="field"><label for="cf-message">رسالتك</label><textarea class="input" id="cf-message" name="message" required></textarea></div>
+          <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+          <div><button class="btn btn--primary" type="submit">إرسال الرسالة</button></div>
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span><strong data-bind="name">علي غازي شكور</strong> – <span data-bind="title">رئيس مبرمجين أقدم</span> <span class="muted-light">© <span data-year></span></span></span>
+      <nav aria-label="روابط التذييل">
+        <a href="learn.html">الدروس</a>
+        <a href="library.html">مكتبة المتدربين</a>
+        <a href="admin.html">لوحة التحكم</a>
+      </nav>
+    </div>
+  </footer>
+  <noscript><p class="wrap">يحتاج هذا الموقع إلى تفعيل JavaScript لعرض المحتوى كاملًا.</p></noscript>
+</body>
+</html>

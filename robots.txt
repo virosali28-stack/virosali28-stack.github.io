@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /library.html
+Disallow: /admin.html
+Disallow: /vault/
+
+Sitemap: https://virosali28-stack.github.io/sitemap.xml
