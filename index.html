@@ -23,7 +23,7 @@
   <script src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/home.js"></script>
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
 
   <header class="topbar" id="topbar">
@@ -68,6 +68,13 @@
 
     <div class="hx-body">
       <div class="wrap">
+        <nav class="detail-bar" id="detail-bar" aria-label="مسار الصفحة" hidden>
+          <a class="detail-back" href="#top"><span>الرئيسية</span></a>
+          <span class="detail-sep" aria-hidden="true">›</span>
+          <h1 class="detail-title" id="detail-title"></h1>
+        </nav>
+        <div id="detail" hidden></div>
+
         <section class="sr" id="search-results" aria-live="polite" hidden>
           <div class="sr-head"><h2 id="sr-title">نتائج البحث</h2><button class="sr-close" id="sr-close" type="button">إغلاق النتائج</button></div>
           <ul class="sr-list" id="sr-list"></ul>
@@ -95,7 +102,7 @@
       </div>
     </div>
 
-    <section class="section how-learn" id="how" aria-labelledby="how-title">
+    <section class="section how-learn" id="how" hidden aria-labelledby="how-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="how-title">كيف تتعلم الآلة؟</h2>
@@ -153,7 +160,7 @@
       </div>
     </section>
 
-    <section class="section" id="about" aria-labelledby="about-title">
+    <section class="section" id="about" hidden aria-labelledby="about-title">
       <div class="wrap about-grid">
         <div class="about-text">
           <img class="about-photo" data-hero-photo id="hero-photo" src="assets/img/hero-ali-ai.webp" alt="علي غازي شكور يتحاور مع روبوتات الذكاء الاصطناعي" width="1448" height="1086" loading="lazy">
@@ -189,7 +196,7 @@
       </div>
     </section>
 
-    <section class="section" id="contact" aria-labelledby="contact-title">
+    <section class="section" id="contact" hidden aria-labelledby="contact-title">
       <div class="wrap contact-grid">
         <div>
           <div class="section-head">

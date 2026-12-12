@@ -273,3 +273,35 @@ export function colabUrl(site, notebookPath) {
   const clean = (s) => encodeURIComponent(String(s).trim());
   return `https://colab.research.google.com/github/${clean(site.github_user)}/${clean(site.repo)}/blob/${clean(site.branch || 'main')}/${notebookPath.split('/').map(encodeURIComponent).join('/')}`;
 }
+
+// ===== تقسيم المحتوى الطويل إلى أجزاء قصيرة حسب العناوين الرئيسية (h2) =====
+export function splitSections(nodes, introTitle = 'مقدمة') {
+  const parts = [];
+  let cur = null;
+  for (const n of nodes) {
+    if (n && n.tagName === 'H2') {
+      cur = { title: n.textContent.trim(), id: n.id || '', nodes: [n] };
+      parts.push(cur);
+    } else if (n) {
+      if (!cur) { cur = { title: introTitle, id: '', intro: true, nodes: [] }; parts.push(cur); }
+      cur.nodes.push(n);
+    }
+  }
+  return parts.filter((p) => !p.intro || p.nodes.some((x) => (x.textContent || '').trim() || x.querySelector?.('img')));
+}
+
+// قائمة عناوين الأجزاء: كل عنوان بطاقة قصيرة تفتح جزءه وحده
+export function sectionToc(parts, hrefOf, label = 'المحتويات') {
+  return el('nav', { class: 'toc', 'aria-label': label },
+    el('ol', { class: 'toc-list' }, ...parts.map((p, i) => el('li', {},
+      el('a', { href: hrefOf(i) }, el('span', { class: 'toc-n', text: String(i + 1) }), el('span', { class: 'toc-t', text: p.title.replace(/^الخطوة \d+:\s*/, '') }), icon('arrow'))))));
+}
+
+// أزرار الجزء السابق والتالي والعودة إلى المحتويات
+export function sectionPager(parts, i, hrefOf, backHref, backText = 'كل العناوين') {
+  const prev = parts[i - 1], next = parts[i + 1];
+  return el('nav', { class: 'part-pager', 'aria-label': 'التنقل بين الأجزاء' },
+    prev ? el('a', { class: 'pp-prev', href: hrefOf(i - 1) }, el('small', { text: 'السابق' }), el('strong', { text: prev.title })) : el('span'),
+    el('a', { class: 'pp-back', href: backHref, text: backText }),
+    next ? el('a', { class: 'pp-next', href: hrefOf(i + 1) }, el('small', { text: 'التالي' }), el('strong', { text: next.title })) : el('span'));
+}

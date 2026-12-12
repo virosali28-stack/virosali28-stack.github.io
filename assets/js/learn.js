@@ -1,4 +1,6 @@
-import { el, icon, safeUrl, loadJSON, loadText, fillChrome, renderMarkdown, colabUrl } from './common.js';
+import { el, icon, safeUrl, loadJSON, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionToc, sectionPager } from './common.js';
+
+const mdCache = new Map();
 import { renderNotebook } from './preview.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +23,7 @@ function renderNav(current) {
   $('lesson-list').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-async function showLesson(id) {
+async function showLesson(id, part = -1) {
   const idx = lessons.findIndex((l) => l.id === id);
   renderNav(idx >= 0 ? id : null);
   if (idx < 0) {
@@ -50,30 +52,45 @@ async function showLesson(id) {
     nb ? el('a', { class: 'btn btn--primary', href: nb, download: l.notebook.split('/').pop() }, icon('download'), 'تحميل دفتر Jupyter') : null,
     colab ? el('a', { class: 'btn', href: colab, target: '_blank', rel: 'noopener noreferrer' }, icon('external'), 'فتح في Google Colab') : null].filter(Boolean));
 
+  const base = '#' + encodeURIComponent(l.id);
+  const hrefOf = (i) => base + '/' + (i + 1);
+  // في صفحة الجزء نُظهر رأسًا مختصرًا فقط
+  document.querySelector('.lesson-head').classList.toggle('lesson-head--compact', part >= 0);
   $('l-body').replaceChildren(el('p', { class: 'muted', text: 'جارٍ تحميل الدرس…' }));
   try {
-    const md = await loadText(l.content);
+    if (!mdCache.has(l.content)) mdCache.set(l.content, await loadText(l.content));
+    const md = mdCache.get(l.content);
     if (lessons[idx] !== l) return;
-    const nbBox = el('div', { class: 'nb-box', hidden: true });
-    const nbBtn = nb ? el('button', { class: 'btn', type: 'button' }, icon('notebook'), 'معاينة دفتر Jupyter هنا') : null;
-    nbBtn?.addEventListener('click', async () => {
-      if (!nbBox.hidden) { nbBox.hidden = true; nbBtn.lastChild.textContent = 'معاينة دفتر Jupyter هنا'; return; }
-      nbBox.hidden = false; nbBtn.lastChild.textContent = 'إخفاء الدفتر';
-      if (!nbBox.childElementCount) {
-        nbBox.append(el('p', { class: 'muted', text: 'جارٍ تحميل الدفتر…' }));
-        try { nbBox.replaceChildren(renderNotebook(await loadJSON(l.notebook))); }
-        catch (e) { nbBox.replaceChildren(el('p', { text: 'تعذّر تحميل الدفتر.' })); }
-      }
-      nbBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    $('l-body').replaceChildren(...renderMarkdown(md),
-      nbBtn ? el('div', { class: 'nb-section' }, el('h2', { text: 'الدفتر الكامل' }), el('p', { class: 'muted', text: 'كل خلايا الكود مع مخرجاتها الحقيقية ورسومها، كما تظهر في Jupyter.' }), nbBtn, nbBox) : '',
-      el('div', { class: 'notice notice--gold' },
-        el('strong', { text: 'جرّب بنفسك: ' }),
-        'كل أمثلة هذا الدرس موجودة كاملة في دفتر Jupyter مع مخرجاتها. حمّله وافتحه في Jupyter أو VS Code، أو ارفعه إلى Google Colab وشغّل الخلايا بالترتيب.'));
+    const parts = splitSections(renderMarkdown(md));
+    if (nb) {
+      const nbBox = el('div', { class: 'nb-box', hidden: true });
+      const nbBtn = el('button', { class: 'btn', type: 'button' }, icon('notebook'), 'معاينة دفتر Jupyter هنا');
+      nbBtn.addEventListener('click', async () => {
+        if (!nbBox.hidden) { nbBox.hidden = true; nbBtn.lastChild.textContent = 'معاينة دفتر Jupyter هنا'; return; }
+        nbBox.hidden = false; nbBtn.lastChild.textContent = 'إخفاء الدفتر';
+        if (!nbBox.childElementCount) {
+          nbBox.append(el('p', { class: 'muted', text: 'جارٍ تحميل الدفتر…' }));
+          try { nbBox.replaceChildren(renderNotebook(await loadJSON(l.notebook))); }
+          catch (e) { nbBox.replaceChildren(el('p', { text: 'تعذّر تحميل الدفتر.' })); }
+        }
+      });
+      parts.push({ title: 'الدفتر الكامل وجرّب بنفسك', nodes: [
+        el('h2', { text: 'الدفتر الكامل وجرّب بنفسك' }),
+        el('p', { class: 'muted', text: 'كل خلايا الكود مع مخرجاتها الحقيقية ورسومها، كما تظهر في Jupyter.' }), nbBtn, nbBox,
+        el('div', { class: 'notice notice--gold' }, el('strong', { text: 'جرّب بنفسك: ' }),
+          'حمّل الدفتر وافتحه في Jupyter أو VS Code، أو ارفعه إلى Google Colab وشغّل الخلايا بالترتيب.')] });
+    }
+    if (part >= 0 && part < parts.length) {
+      $('l-body').replaceChildren(
+        el('p', { class: 'part-crumb' }, el('a', { href: base, text: 'محتويات الدرس' }), el('span', { text: `الجزء ${part + 1} من ${parts.length}` })),
+        ...parts[part].nodes, sectionPager(parts, part, hrefOf, base, 'محتويات الدرس'));
+    } else {
+      $('l-body').replaceChildren(el('h2', { class: 'toc-title', text: 'محتويات الدرس' }), el('p', { class: 'muted', text: 'اختر عنوانًا لتفتح شرحه وأمثلته وحده.' }), sectionToc(parts, hrefOf, 'محتويات الدرس'));
+    }
   } catch (e) {
     $('l-body').replaceChildren(el('p', { text: 'تعذّر تحميل محتوى الدرس. أعد تحميل الصفحة.' }));
   }
+  $('l-pager').hidden = part >= 0;
   const prev = lessons[idx - 1], next = lessons[idx + 1];
   $('l-pager').replaceChildren(...[
     prev ? el('a', { href: '#' + prev.id }, el('small', { text: 'الدرس السابق' }), el('strong', { text: prev.title })) : el('span'),
@@ -81,8 +98,8 @@ async function showLesson(id) {
 }
 
 async function route() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  await showLesson(id);
+  const [id, n] = decodeURIComponent(location.hash.slice(1)).split('/');
+  await showLesson(id, n ? parseInt(n, 10) - 1 : -1);
   if (id) { window.scrollTo({ top: 0 }); $('lesson').focus({ preventScroll: true }); }
 }
 

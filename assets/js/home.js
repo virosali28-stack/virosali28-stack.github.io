@@ -21,7 +21,7 @@ function renderServices(services = []) {
 
 function renderCerts(certs = []) {
   const real = certs.filter((c) => c && String(c.title || '').trim());
-  document.getElementById('certificates').hidden = !real.length;
+  avail.certificates = real.length > 0;
   document.querySelectorAll('[data-certs-link]').forEach((n) => { n.hidden = !real.length; });
   document.getElementById('certs-list').replaceChildren(...real.map((c) => {
     const link = safeUrl(c.link);
@@ -66,21 +66,62 @@ function lessonItem(l) {
   return { title: l.title, meta: (l.minutes ? l.minutes + ' دقيقة' : '') || l.en, href: 'learn.html#' + encodeURIComponent(l.id), badge: l.id === 'learning-types' ? 'جديد' : l.level, soft: l.id !== 'learning-types' };
 }
 
+const avail = { how: true, about: true, contact: true, certificates: false, library: false };
+const details = {};
+
+function tile(href, iconName, title, sub, key) {
+  return el('a', { class: 'tile', href, 'data-cat': key },
+    el('span', { class: 'tile-ic' }, icon(iconName)),
+    el('span', { class: 'tile-txt' }, el('strong', { text: title }), sub ? el('small', { text: sub }) : null),
+    el('span', { class: 'tile-go' }, icon('arrow')));
+}
+
 function renderCats(lessons = [], p = {}) {
   const byId = new Map(lessons.map((l) => [l.id, l]));
   const used = new Set();
-  const cards = GROUPS.map((g) => {
+  const tiles = [];
+  const add = (key, title, iconName, more, items, sub) => {
+    if (!items.length) return;
+    details['cat-' + key] = { title, node: catCard(key, title, iconName, more, items) };
+    tiles.push(tile('#cat-' + key, iconName, title, sub || items.length + ' عناوين', key));
+  };
+  for (const g of GROUPS) {
     const items = g.ids.filter((id) => byId.has(id)).map((id) => { used.add(id); return lessonItem(byId.get(id)); });
-    return items.length ? catCard(g.key, g.title, g.icon, 'learn.html#' + g.ids[0], items) : null;
-  });
+    add(g.key, g.title, g.icon, 'learn.html#' + g.ids[0], items, items.length + (items.length > 2 ? ' دروس' : ' درسان'));
+  }
   const extra = lessons.filter((l) => !used.has(l.id));
-  if (extra.length) cards.push(catCard('more', 'دروس إضافية', 'book', 'learn.html#' + encodeURIComponent(extra[0].id), extra.map(lessonItem)));
-  cards.push(catCard('map', 'خريطة التعلم في ثلاثة أيام', 'map', 'roadmap.html', ROADMAP.map((r) => ({ ...r, badge: 'جديد' }))));
-  const nbs = lessons.filter((l) => safeUrl(l.notebook)).slice(0, 5);
-  cards.push(catCard('nb', 'دفاتر Jupyter للتحميل', 'notebook', 'learn.html', nbs.map((l) => ({ title: l.title, meta: 'Jupyter', href: safeUrl(l.notebook), download: '', badge: 'تحميل', soft: true }))));
-  const services = (p.services || []).filter((s) => s && s.title).slice(0, 5);
-  if (services.length) cards.push(catCard('svc', 'التدريب والاستشارات', 'briefcase', '#contact', services.map((s) => ({ title: s.title, href: '#contact', badge: 'اطلب', soft: true }))));
-  document.getElementById('cats').replaceChildren(...cards.filter(Boolean));
+  add('more', 'دروس إضافية', 'book', 'learn.html', extra.map(lessonItem), extra.length + ' دروس');
+  tiles.push(tile('roadmap.html', 'map', 'خريطة التعلم في ثلاثة أيام', '8 خطوات بأمثلة سهلة', 'map'));
+  const nbs = lessons.filter((l) => safeUrl(l.notebook));
+  add('nb', 'دفاتر Jupyter للتحميل', 'notebook', 'learn.html', nbs.map((l) => ({ title: l.title, meta: 'Jupyter', href: safeUrl(l.notebook), download: '', badge: 'تحميل', soft: true })), nbs.length + ' دفاتر جاهزة');
+  tiles.push(tile('#how', 'cpu', 'كيف تتعلم الآلة؟', 'ثلاثة أنواع للتعلم', 'how'));
+  tiles.push(tile('#about', 'user', 'نبذة عني وما أقدّمه', 'الخبرة والتدريب والاستشارات', 'about'));
+  if (avail.certificates) tiles.push(tile('#certificates', 'award', 'الشهادات المعتمدة', 'شهادات مهنية', 'cert'));
+  if (avail.library) tiles.push(tile('#library', 'lock', 'مكتبة المتدربين', 'ملفات محمية بكلمة مرور', 'lib'));
+  tiles.push(tile('#contact', 'headset', 'تواصل معي', 'الهاتف والبريد', 'svc'));
+  document.getElementById('cats').replaceChildren(...tiles);
+}
+
+// ===== عرض عنوان واحد بتفاصيله فقط =====
+const SECTIONS = ['how', 'about', 'certificates', 'library', 'contact'];
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const det = details[h];
+  const sec = SECTIONS.includes(h) && avail[h] ? h : null;
+  const open = !!(det || sec);
+  document.querySelector('.hx').hidden = open;
+  document.querySelector('.banners').hidden = open;
+  document.getElementById('cats').hidden = open;
+  if (open) document.getElementById('search-results').hidden = true;
+  const bar = document.getElementById('detail-bar');
+  bar.hidden = !open;
+  const box = document.getElementById('detail');
+  box.hidden = !det;
+  box.replaceChildren(det ? det.node : '');
+  for (const id of SECTIONS) document.getElementById(id).hidden = id !== sec;
+  document.getElementById('detail-title').textContent = det ? det.title : sec ? document.querySelector(`#${sec} h2`)?.textContent || '' : '';
+  document.body.classList.toggle('home-detail', open);
+  window.scrollTo({ top: 0 });
 }
 
 // ===== البحث في محتوى الموقع =====
@@ -175,6 +216,10 @@ async function main() {
   renderExpertise(p.expertise);
   renderServices(p.services);
   renderCerts(p.certificates);
+  if (p.library && p.library.show !== false) {
+    bind('library-text', p.library.text);
+    avail.library = true;
+  }
   renderCats(lessons, p);
   setupSearch(lessons);
   if (lessons.length) {
@@ -184,10 +229,5 @@ async function main() {
   }
   renderContact(p.contact);
   setupForm(p.formspree);
-  if (p.library && p.library.show !== false) {
-    bind('library-text', p.library.text);
-    document.getElementById('library').hidden = false;
-  }
-  try { if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); } catch (e) {}
 }
-main();
+main().finally(() => { window.addEventListener('hashchange', route); route(); });
