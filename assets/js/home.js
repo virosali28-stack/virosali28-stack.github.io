@@ -1,4 +1,4 @@
-import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js';
+import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js?v=20261213b';
 
 function bind(key, value) {
   document.querySelectorAll(`[data-bind="${key}"]`).forEach((n) => { n.textContent = value || ''; });
@@ -94,7 +94,7 @@ function renderCats(lessons = [], p = {}) {
   tiles.push(tile('roadmap.html', 'map', 'خريطة التعلم في ثلاثة أيام', '8 خطوات بأمثلة سهلة', 'map'));
   const nbs = lessons.filter((l) => safeUrl(l.notebook));
   add('nb', 'دفاتر Jupyter للتحميل', 'notebook', 'learn.html', nbs.map((l) => ({ title: l.title, meta: 'Jupyter', href: safeUrl(l.notebook), download: '', badge: 'تحميل', soft: true })), nbs.length + ' دفاتر جاهزة');
-  tiles.push(tile('#how', 'cpu', 'كيف تتعلم الآلة؟', 'ثلاثة أنواع للتعلم', 'how'));
+  tiles.push(tile('how.html', 'cpu', 'كيف تتعلم الآلة؟', 'ثلاثة أنواع للتعلم', 'how'));
   tiles.push(tile('#about', 'user', 'نبذة عني وما أقدّمه', 'الخبرة والتدريب والاستشارات', 'about'));
   if (avail.certificates) tiles.push(tile('#certificates', 'award', 'الشهادات المعتمدة', 'شهادات مهنية', 'cert'));
   if (avail.library) tiles.push(tile('#library', 'lock', 'مكتبة المتدربين', 'ملفات محمية بكلمة مرور', 'lib'));
@@ -103,7 +103,7 @@ function renderCats(lessons = [], p = {}) {
 }
 
 // ===== عرض عنوان واحد بتفاصيله فقط =====
-const SECTIONS = ['how', 'about', 'certificates', 'library', 'contact'];
+const SECTIONS = ['about', 'certificates', 'library', 'contact'];
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   const det = details[h];

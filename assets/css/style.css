@@ -983,3 +983,16 @@ h1, h2, h3, .tb-id strong, .hx-title { font-family: var(--font-display); }
 #step-view[data-day="3"] .rm-day-badge { background: #8A5A00; }
 #step-view .prose figure img { max-height: 26rem; width: auto; max-width: 100%; margin-inline: auto; display: block; }
 .rm-nb { margin-top: 1.6rem; }
+/* صفحة كيف تتعلم الآلة */
+.ltype--link { text-decoration: none; color: var(--text); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.ltype--link:hover { transform: translateY(-4px); color: var(--text); border-color: var(--blue); box-shadow: 0 14px 30px rgba(20, 40, 80, .12); }
+.ltype-open { display: inline-flex; margin-top: 1rem; padding: .45rem 1rem; border-radius: 8px; background: #FFC83D; color: #1B2433; font-weight: 800; font-size: .9rem; box-shadow: 0 3px 0 #E0A800; }
+.how-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.6rem; }
+@media (max-width: 760px) { .how-more { grid-template-columns: 1fr; } }
+#part-view { max-width: 54rem; padding-block: 2rem 4rem; }
+#part-view:focus { outline: none; }
+#part-view .prose h2 { padding: .9rem 1.1rem; border-radius: 14px; background: color-mix(in srgb, var(--blue) 8%, var(--surface)); border: 1px solid var(--line); font-size: var(--step-2); }
+#part-view .prose figure img { max-height: 26rem; width: auto; max-width: 100%; margin-inline: auto; display: block; }
+.ltype--link { background: var(--surface); border: 1px solid #C9D4E6; border-radius: 16px; padding: 1rem 1rem 1.3rem; }
+[data-theme="dark"] .ltype--link { border-color: var(--line); }
+.ltype-open { justify-self: start; }

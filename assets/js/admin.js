@@ -1,9 +1,9 @@
-import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js';
-import { GitHub } from './github.js';
+import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261213b';
+import { GitHub } from './github.js?v=20261213b';
 import {
   deriveKey, encryptBytes, decryptBytes, encryptJson, decryptJson, toB64, fromB64,
   randomId, DEFAULT_ITERATIONS, formatSize, assertCryptoAvailable, kindOf, KIND_LABEL
-} from './vault.js';
+} from './vault.js?v=20261213b';
 
 const $ = (id) => document.getElementById(id);
 const MB = 1024 * 1024;
