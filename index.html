@@ -18,11 +18,10 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/home.js"></script>
-  <script type="module" src="assets/js/neural.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -31,54 +30,70 @@
     <div class="wrap topbar-in">
       <a class="tb-brand" href="./" aria-label="الصفحة الرئيسية">
         <span class="tb-logo"><img src="assets/img/logo.svg" alt="" width="42" height="42"></span>
-        <span class="tb-id"><strong data-bind="name">علي غازي شكور</strong><small>الذكاء الاصطناعي ومعالجة اللغة</small></span>
+        <span class="tb-id"><strong data-bind="name">علي غازي شكور</strong><small>أكاديمية الذكاء الاصطناعي</small></span>
       </a>
       <nav class="tb-nav" id="menu" aria-label="القائمة الرئيسية">
-        <a href="./" data-nav="home">الرئيسية</a>
-        <a href="./#how">كيف تتعلم الآلة</a>
-        <a href="roadmap.html" data-nav="roadmap">خريطة التعلم</a>
-        <a href="learn.html" data-nav="learn">الدروس</a>
-        <a href="library.html" data-nav="library">مكتبة المتدربين</a>
-        <a href="./#contact">تواصل</a>
-        <a class="tb-nav-cta" href="learn.html">ابدأ التعلّم</a>
+        <a href="./" data-nav="home"><span>الرئيسية</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></svg></a>
+        <a href="roadmap.html" data-nav="roadmap"><span>خريطة التعلم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></a>
+        <a href="learn.html" data-nav="learn"><span>الدروس</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21V5m4 2h8"/></svg></a>
+        <a href="./#how"><span>كيف تتعلم الآلة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></a>
+        <a href="library.html" data-nav="library"><span>مكتبة المتدربين</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></a>
+        <a href="./#contact"><span>تواصل معي</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z"/></svg></a>
       </nav>
       <div class="tb-actions">
         <button class="icon-btn tb-theme" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
-        <a class="tb-cta" href="learn.html">ابدأ التعلّم</a>
         <button class="tb-burger" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="فتح القائمة"><span></span><span></span><span></span></button>
       </div>
     </div>
-    <span class="tb-signal" aria-hidden="true"></span>
   </header>
 
   <main id="main">
-    <section class="hero2" aria-labelledby="hero-title">
-      <img class="hero2-net" src="assets/img/hero-net.svg" alt="" aria-hidden="true">
-      <canvas class="hero2-canvas" id="neural-canvas" aria-hidden="true"></canvas>
-      <div class="wrap">
-        <div class="hero2-content-col">
-          <span class="hero2-watermark" aria-hidden="true">ع</span>
-          <p class="hero2-eyebrow" data-bind="eyebrow">ماجستير الذكاء الاصطناعي، معالجة اللغة الطبيعية</p>
-          <h1 class="hero2-title" id="hero-title" data-bind="hero_title">خبير الذكاء الاصطناعي ومعالجة اللغة.</h1>
-          <p class="hero2-text" data-bind="hero_text">رئيس مبرمجين أقدم. أبني حلول الذكاء الاصطناعي للمؤسسات، وأعلّمها بالعربية خطوة بخطوة بأمثلة تعمل مباشرة.</p>
-          <div class="hero2-actions">
-            <a class="pill pill--solid" href="learn.html">ابدأ التعلّم</a>
-            <a class="pill pill--ghost" href="#contact">تواصل معي</a>
-          </div>
-          <ul class="hero2-facts">
-            <li><strong data-lesson-count>9 دروس</strong>من البيانات إلى معالجة اللغة</li>
-            <li><strong data-notebook-count>9 دفاتر Jupyter</strong>بأمثلة تعمل مباشرة</li>
-            <li><strong>بالعربية</strong>ومجانًا دون تسجيل</li>
-          </ul>
-        </div>
-        <div class="hero2-media">
-          <div class="hero2-frame"><img id="hero-photo" src="assets/img/hero-ali-ai.webp" alt="علي غازي شكور يتحاور مع روبوتات الذكاء الاصطناعي" width="1448" height="1086" fetchpriority="high"></div>
-          <p class="hero2-badge hero2-badge--b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v10H8l-4 4z"/><path d="M8 10h8M8 13h5"/></svg><span>معالجة اللغة العربية<br>بالذكاء الاصطناعي</span></p>
-          <p class="hero2-badge hero2-badge--a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/></svg><span data-bind="title">رئيس مبرمجين أقدم</span></p>
-        </div>
+    <section class="hx" aria-labelledby="hero-title">
+      <div class="wrap hx-in">
+        <h1 class="hx-title" id="hero-title" data-bind="hero_title">اكتشف ما تريد تعلّمه</h1>
+        <p class="hx-text" data-bind="hero_text">دروس الذكاء الاصطناعي وتحليل البيانات بالعربية، مع أمثلة Jupyter تعمل مباشرة</p>
+        <form class="hx-search" id="site-search" role="search" action="#search-results">
+          <label class="visually-hidden" for="q">ابحث في الدروس</label>
+          <svg class="hx-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.5-4.5"/></svg>
+          <input id="q" name="q" type="search" placeholder="ابحث عن درس أو موضوع، مثل: تقييم النماذج" autocomplete="off" enterkeyhint="search">
+          <button type="submit"><span>ابحث</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+        </form>
+        <nav class="hx-quick" aria-label="روابط سريعة">
+          <a href="roadmap.html"><span>خريطة التعلم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></a>
+          <a href="#contact"><span>تواصل معي</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z"/></svg></a>
+          <a href="library.html"><span>مكتبة المتدربين</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></a>
+        </nav>
       </div>
     </section>
 
+    <div class="hx-body">
+      <div class="wrap">
+        <section class="sr" id="search-results" aria-live="polite" hidden>
+          <div class="sr-head"><h2 id="sr-title">نتائج البحث</h2><button class="sr-close" id="sr-close" type="button">إغلاق النتائج</button></div>
+          <ul class="sr-list" id="sr-list"></ul>
+        </section>
+
+        <ul class="banners" aria-label="أبرز المحتوى">
+          <li><a class="bn bn--photo" href="#about">
+            <span class="bn-txt"><strong data-bind="name">علي غازي شكور</strong><small data-bind="title">رئيس مبرمجين أقدم</small><em>تعرّف عليّ</em></span>
+            <img data-hero-photo src="assets/img/hero-ali-ai.webp" alt="" loading="lazy" decoding="async"></a></li>
+          <li><a class="bn" href="roadmap.html">
+            <span class="bn-txt"><strong>خريطة التعلم في 3 أيام</strong><small>8 خطوات من البايثون إلى تقييم النماذج</small><em>ابدأ اليوم الأول</em></span>
+            <span class="bn-art bn-art--map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></span></a></li>
+          <li><a class="bn" href="learn.html#learning-types">
+            <span class="bn-txt"><strong>أنواع التعلم</strong><small>الإشراف، وبدون إشراف، والتعزيز</small><em>اقرأ الدرس</em></span>
+            <img src="assets/img/lessons/learning-types-1.webp" alt="" loading="lazy" decoding="async"></a></li>
+          <li><a class="bn" href="learn.html">
+            <span class="bn-txt"><strong>دفاتر Jupyter</strong><small data-notebook-count>دفاتر جاهزة للتشغيل</small><em>افتحها في Colab</em></span>
+            <span class="bn-art bn-art--nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6zM9 3v18M12 8h4M12 12h4"/></svg></span></a></li>
+          <li><a class="bn" href="library.html">
+            <span class="bn-txt"><strong>مكتبة المتدربين</strong><small>ملفات الدورات محمية بكلمة مرور</small><em>ادخل المكتبة</em></span>
+            <span class="bn-art bn-art--lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></span></a></li>
+        </ul>
+
+        <div class="cats" id="cats"></div>
+      </div>
+    </div>
 
     <section class="section how-learn" id="how" aria-labelledby="how-title">
       <div class="wrap">
@@ -141,6 +156,7 @@
     <section class="section" id="about" aria-labelledby="about-title">
       <div class="wrap about-grid">
         <div class="about-text">
+          <img class="about-photo" data-hero-photo id="hero-photo" src="assets/img/hero-ali-ai.webp" alt="علي غازي شكور يتحاور مع روبوتات الذكاء الاصطناعي" width="1448" height="1086" loading="lazy">
           <div class="section-head"><h2 id="about-title">نبذة عني</h2></div>
           <p class="about-degree" id="about-degree" hidden><span data-bind="degree"></span></p>
           <p data-bind="bio"></p>
@@ -160,21 +176,6 @@
           <p>شهادات مهنية في الذكاء الاصطناعي وعلم البيانات.</p>
         </div>
         <div class="certs" id="certs-list"></div>
-      </div>
-    </section>
-
-    <section class="section learn-band" id="learn" aria-labelledby="learn-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="learn-title">مسار تعلّم الذكاء الاصطناعي</h2>
-          <p>دروس عربية مرتّبة من البيانات الخام إلى معالجة اللغة. كل درس فيه شرح وصور وأمثلة تعمل مباشرة، ودفتر Jupyter كامل تحمّله أو تفتحه في Google Colab.</p>
-        </div>
-        <ol class="path" id="path"></ol>
-        <div class="learn-cta">
-          <a class="btn btn--primary" href="roadmap.html">خريطة التعلم في ثلاثة أيام</a>
-          <a class="btn" href="learn.html#01-data-processing">ابدأ بالدرس الأول</a>
-          <span class="muted">مجانًا، ودون تسجيل.</span>
-        </div>
       </div>
     </section>
 
@@ -214,6 +215,7 @@
     <div class="wrap">
       <span><strong data-bind="name">علي غازي شكور</strong> – <span data-bind="title">رئيس مبرمجين أقدم</span> <span class="muted-light">© <span data-year></span></span></span>
       <nav aria-label="روابط التذييل">
+        <a href="roadmap.html">خريطة التعلم</a>
         <a href="learn.html">الدروس</a>
         <a href="library.html">مكتبة المتدربين</a>
         <a href="admin.html">لوحة التحكم</a>

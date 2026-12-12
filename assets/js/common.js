@@ -45,7 +45,17 @@ const ICONS = {
   up: 'M12 19V5m-6 6 6-6 6 6',
   down: 'M12 5v14m-6-6 6 6 6-6',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-  copy: 'M8 8h12v12H8zM4 16V4h12'
+  copy: 'M8 8h12v12H8zM4 16V4h12',
+  home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
+  map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  brain: 'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1',
+  chat: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.5-4.5',
+  arrow: 'M19 12H5m6-6-6 6 6 6',
+  headset: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
+  cpu: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4'
 };
 export function icon(name) {
   const ns = 'http://www.w3.org/2000/svg';
