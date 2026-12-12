@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>خريطة تعلّم الذكاء الاصطناعي في ثلاثة أيام | علي غازي شكور</title>
+  <meta name="description" content="خريطة تعلّم الذكاء الاصطناعي في ثمان خطوات وثلاثة أيام: البايثون والبيانات ومعالجتها وتحليلها وتصورها ثم التعلم الآلي وبناء النماذج وتقييمها، بأمثلة سهلة ودفاتر Jupyter.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/roadmap.js"></script>
+</head>
+<body>
+  <a class="skip" href="#map">انتقل إلى المخطط</a>
+  <header class="topbar" id="topbar">
+    <div class="wrap topbar-in">
+      <a class="tb-brand" href="./" aria-label="الصفحة الرئيسية">
+        <span class="tb-logo"><img src="assets/img/logo.svg" alt="" width="42" height="42"></span>
+        <span class="tb-id"><strong data-bind="name">علي غازي شكور</strong><small>الذكاء الاصطناعي ومعالجة اللغة</small></span>
+      </a>
+      <nav class="tb-nav" id="menu" aria-label="القائمة الرئيسية">
+        <a href="./" data-nav="home">الرئيسية</a>
+        <a href="./#how">كيف تتعلم الآلة</a>
+        <a href="roadmap.html" data-nav="roadmap">خريطة التعلم</a>
+        <a href="learn.html" data-nav="learn">الدروس</a>
+        <a href="library.html" data-nav="library">مكتبة المتدربين</a>
+        <a href="./#contact">تواصل</a>
+        <a class="tb-nav-cta" href="learn.html">ابدأ التعلّم</a>
+      </nav>
+      <div class="tb-actions">
+        <button class="icon-btn tb-theme" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+        <a class="tb-cta" href="learn.html">ابدأ التعلّم</a>
+        <button class="tb-burger" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="فتح القائمة"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <span class="tb-signal" aria-hidden="true"></span>
+  </header>
+
+  <section class="learn-intro">
+    <div class="wrap">
+      <h1>خريطة تعلّم الذكاء الاصطناعي في ثلاثة أيام</h1>
+      <p>ثماني خطوات مرتّبة من أول سطر بايثون إلى نموذج يتنبأ ويُقيَّم. كل خطوة فيها شرح سهل ومثال يعمل ومخرجه الحقيقي، وكل الأمثلة تحكي قصة واحدة: بيانات متدربين في دورة.</p>
+    </div>
+  </section>
+
+  <main id="main">
+    <section class="rm-map-wrap" id="map" aria-label="مخطط الخطوات">
+      <div class="wrap rm-map">
+        <section class="rm-day" data-day="1" aria-labelledby="map-day-1">
+          <a class="rm-day-head" href="#day-1"><span class="rm-day-no">اليوم الأول</span><span id="map-day-1" class="rm-phase">الأساس</span></a>
+          <ol class="rm-steps">
+            <li><a class="rm-step" href="#step-1"><span class="rm-n">1</span><span><strong>تعلم لغة البايثون</strong><small>المتغيرات والدوال</small></span></a></li>
+            <li><a class="rm-step" href="#step-2"><span class="rm-n">2</span><span><strong>أساسيات البيانات</strong><small>NumPy وpandas</small></span></a></li>
+          </ol>
+        </section>
+        <section class="rm-day" data-day="2" aria-labelledby="map-day-2">
+          <a class="rm-day-head" href="#day-2"><span class="rm-day-no">اليوم الثاني</span><span id="map-day-2" class="rm-phase">مرحلة البيانات</span></a>
+          <ol class="rm-steps">
+            <li><a class="rm-step" href="#step-3"><span class="rm-n">3</span><span><strong>معالجة البيانات</strong><small>تنظيف وتوحيد</small></span></a></li>
+            <li><a class="rm-step" href="#step-4"><span class="rm-n">4</span><span><strong>تحليل البيانات</strong><small>أسئلة بالأرقام</small></span></a></li>
+            <li><a class="rm-step" href="#step-5"><span class="rm-n">5</span><span><strong>تصور البيانات</strong><small>رسوم توضح النتيجة</small></span></a></li>
+          </ol>
+        </section>
+        <section class="rm-day" data-day="3" aria-labelledby="map-day-3">
+          <a class="rm-day-head" href="#day-3"><span class="rm-day-no">اليوم الثالث</span><span id="map-day-3" class="rm-phase">مرحلة النماذج</span></a>
+          <ol class="rm-steps">
+            <li><a class="rm-step" href="#step-6"><span class="rm-n">6</span><span><strong>مفاهيم التعلم الآلي</strong><small>الإشراف والتصنيف</small></span></a></li>
+            <li><a class="rm-step" href="#step-7"><span class="rm-n">7</span><span><strong>بناء النماذج</strong><small>اختر، درّب، تنبأ</small></span></a></li>
+            <li><a class="rm-step" href="#step-8"><span class="rm-n">8</span><span><strong>تقييم النماذج</strong><small>الدقة والمقارنة</small></span></a></li>
+          </ol>
+          <p class="rm-loop" aria-label="من التقييم نعود إلى بناء النماذج للتحسين"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>من التقييم نعود إلى البناء للتحسين</p>
+        </section>
+      </div>
+    </section>
+
+    <div class="wrap rm-content">
+    <section class="rm-section" id="day-1" data-day="1" aria-labelledby="day-1-title">
+      <header class="rm-section-head">
+        <span class="rm-day-badge">اليوم الأول</span>
+        <h2 id="day-1-title">الأساس</h2>
+        <p class="muted">تعلم لغة البايثون، أساسيات البيانات</p>
+        <div class="lesson-actions" id="day-1-actions"></div>
+      </header>
+      <div class="prose" id="day-1-body"><p class="muted">جارٍ تحميل الشرح…</p></div>
+    </section>
+
+    <section class="rm-section" id="day-2" data-day="2" aria-labelledby="day-2-title">
+      <header class="rm-section-head">
+        <span class="rm-day-badge">اليوم الثاني</span>
+        <h2 id="day-2-title">مرحلة البيانات</h2>
+        <p class="muted">معالجة البيانات، تحليل البيانات، تصور البيانات</p>
+        <div class="lesson-actions" id="day-2-actions"></div>
+      </header>
+      <div class="prose" id="day-2-body"><p class="muted">جارٍ تحميل الشرح…</p></div>
+    </section>
+
+    <section class="rm-section" id="day-3" data-day="3" aria-labelledby="day-3-title">
+      <header class="rm-section-head">
+        <span class="rm-day-badge">اليوم الثالث</span>
+        <h2 id="day-3-title">مرحلة النماذج</h2>
+        <p class="muted">مفاهيم التعلم الآلي، بناء النماذج، تقييم النماذج</p>
+        <div class="lesson-actions" id="day-3-actions"></div>
+      </header>
+      <div class="prose" id="day-3-body"><p class="muted">جارٍ تحميل الشرح…</p></div>
+    </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span><strong data-bind="name">علي غازي شكور</strong> – <span data-bind="title">رئيس مبرمجين أقدم</span> <span>© <span data-year></span></span></span>
+      <nav aria-label="روابط التذييل"><a href="./">الرئيسية</a><a href="library.html">مكتبة المتدربين</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

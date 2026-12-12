@@ -115,7 +115,7 @@ export function setupMenu() {
   const btn = document.getElementById('menu-btn');
   const menu = document.getElementById('menu');
   if (!bar || !btn || !menu) return;
-  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : 'home';
+  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : /roadmap\.html$/.test(location.pathname) ? 'roadmap' : 'home';
   menu.querySelector(`[data-nav="${page}"]`)?.setAttribute('aria-current', 'page');
   const set = (open) => {
     bar.classList.toggle('menu-open', open);
@@ -195,8 +195,9 @@ function codeBlock(code, lang) {
     catch (e) { btn.textContent = 'انسخ يدويًا'; }
     setTimeout(() => { btn.textContent = 'نسخ'; }, 1600);
   });
-  const pre = el('pre', {}, el('code', {}, lang === 'python' || lang === 'py' || !lang ? highlight(code) : code));
-  return el('div', { class: 'code' }, el('div', { class: 'code-bar' }, el('span', { text: lang || 'python' }), btn), pre);
+  const isOut = lang === 'output';
+  const pre = el('pre', { dir: isOut ? 'auto' : null }, el('code', {}, lang === 'python' || lang === 'py' || !lang ? highlight(code) : code));
+  return el('div', { class: isOut ? 'code code--out' : 'code' }, el('div', { class: 'code-bar' }, el('span', { text: isOut ? 'المخرج' : (lang || 'python') }), isOut ? '' : btn), pre);
 }
 
 let headingCount = 0;
@@ -218,7 +219,9 @@ export function renderMarkdown(md) {
       nodes.push(codeBlock(buf.join('\n'), m[1]));
     } else if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) {
       const level = Math.min(4, Math.max(2, m[1].length)); // عنوان الصفحة h1، فتبدأ عناوين الدرس من h2
-      nodes.push(el('h' + level, { id: 's' + (++headingCount) }, inline(m[2])));
+      const idm = /\s*\{#([\w-]+)\}\s*$/.exec(m[2]);
+      const text = idm ? m[2].slice(0, idm.index) : m[2];
+      nodes.push(el('h' + level, { id: idm ? idm[1] : 's' + (++headingCount) }, inline(text)));
       i++;
     } else if ((m = /^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.exec(line))) {
       const src = safeUrl(m[2]);
