@@ -97,5 +97,6 @@
   "hero_image": "assets/img/hero-940554d3.webp",
   "hero_text": " بناء حلول الذكاء الاصطناعي للمؤسسات.",
   "eyebrow": "",
-  "hero_title": "Artificial Intelligence"
+  "hero_title": "Artificial Intelligence",
+  "quiz_api": "https://script.google.com/macros/s/AKfycby0ayU4TZosJF2Yi1RDeucm41c406P83p8nf0jM9u5ibuqhiBHEvIk9-Dq63YeCrp_koQ/exec"
 }
