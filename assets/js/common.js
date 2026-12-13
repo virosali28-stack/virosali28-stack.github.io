@@ -125,7 +125,7 @@ export function setupMenu() {
   const btn = document.getElementById('menu-btn');
   const menu = document.getElementById('menu');
   if (!bar || !btn || !menu) return;
-  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : /roadmap\.html$/.test(location.pathname) ? 'roadmap' : /how\.html$/.test(location.pathname) ? 'how' : 'home';
+  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : /roadmap\.html$/.test(location.pathname) ? 'roadmap' : /how\.html$/.test(location.pathname) ? 'how' : /quizzes\.html$/.test(location.pathname) ? 'quizzes' : 'home';
   menu.querySelector(`[data-nav="${page}"]`)?.setAttribute('aria-current', 'page');
   const set = (open) => {
     bar.classList.toggle('menu-open', open);

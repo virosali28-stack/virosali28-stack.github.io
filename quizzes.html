@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>الاختبارات | علي غازي شكور</title>
+  <meta name="description" content="اختبارات أيام الدورة: اكتب اسمك وأجب عن الأسئلة، وتظهر نتيجتك مباشرة بعد الإنهاء.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261213c">
+  <script src="assets/js/theme.js?v=20261213c"></script>
+  <script type="module" src="assets/js/quizzes.js?v=20261213c"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="topbar" id="topbar">
+    <div class="wrap topbar-in">
+      <a class="tb-brand" href="./" aria-label="الصفحة الرئيسية">
+        <span class="tb-logo"><img src="assets/img/logo.svg" alt="" width="42" height="42"></span>
+        <span class="tb-id"><strong data-bind="name">علي غازي شكور</strong><small>أكاديمية الذكاء الاصطناعي</small></span>
+      </a>
+      <nav class="tb-nav" id="menu" aria-label="القائمة الرئيسية">
+        <a href="./" data-nav="home"><span>الرئيسية</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></svg></a>
+        <a href="roadmap.html" data-nav="roadmap"><span>خريطة التعلم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></a>
+        <a href="learn.html" data-nav="learn"><span>الدروس</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21V5m4 2h8"/></svg></a>
+        <a href="how.html" data-nav="how"><span>كيف تتعلم الآلة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></a>
+        <a href="quizzes.html" data-nav="quizzes"><span>الاختبارات</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v3H9zM6 5h12v16H6zM9 11l2 2 4-4M9 17h6"/></svg></a>
+        <a href="library.html" data-nav="library"><span>مكتبة المتدربين</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></a>
+        <a href="./#contact"><span>تواصل معي</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z"/></svg></a>
+      </nav>
+      <div class="tb-actions">
+        <button class="icon-btn tb-theme" id="theme-toggle" type="button" aria-label="تبديل الوضع"></button>
+        <button class="tb-burger" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="فتح القائمة"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="learn-intro">
+    <div class="wrap">
+      <h1>الاختبارات</h1>
+      <p>اختر اختبار اليوم، واكتب اسمك، ثم أجب عن الأسئلة. يُصحَّح الاختبار تلقائيًا وتظهر نتيجتك فور الإنهاء.</p>
+    </div>
+  </section>
+
+  <main id="main" class="wrap qz-main">
+    <p class="muted" id="qz-status" role="status">جارٍ تحميل الاختبارات…</p>
+    <div class="qz-grid" id="qz-list"></div>
+  </main>
+
+  <dialog class="qz-dlg qz-dlg--name" id="name-dlg" aria-labelledby="name-title">
+    <form method="dialog" id="name-form" class="qz-name">
+      <p class="qz-name-day" id="name-day"></p>
+      <h2 id="name-title"></h2>
+      <p class="muted" id="name-meta"></p>
+      <label for="trainee-name">اسمك الكامل</label>
+      <input id="trainee-name" class="input" autocomplete="name" required minlength="3" maxlength="80" placeholder="مثال: محمد علي حسن">
+      <p class="hint">يظهر اسمك مع نتيجتك عند المدرب، فاكتبه كما تريد أن يُسجَّل.</p>
+      <p class="status-line" id="name-status" role="alert"></p>
+      <div class="qz-actions">
+        <button class="btn btn--primary" id="start-btn" type="submit" value="start">ابدأ الاختبار</button>
+        <button class="btn" type="button" id="name-cancel">إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="qz-dlg qz-dlg--run" id="run-dlg" aria-labelledby="run-title">
+    <div class="qz-run">
+      <header class="qz-run-head">
+        <div><p class="qz-run-who" id="run-who"></p><h2 id="run-title"></h2></div>
+        <p class="qz-timer" id="run-timer" hidden aria-live="off"></p>
+        <button class="icon-btn qz-close" type="button" id="run-close" aria-label="إغلاق نافذة الاختبار"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="qz-progress" aria-hidden="true"><span id="run-bar"></span></div>
+      <div class="qz-body" id="run-body" tabindex="-1"></div>
+      <footer class="qz-run-foot" id="run-foot"></footer>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span><strong data-bind="name">علي غازي شكور</strong> – <span data-bind="title">رئيس مبرمجين أقدم</span> <span>© <span data-year></span></span></span>
+      <nav aria-label="روابط التذييل"><a href="./">الرئيسية</a><a href="library.html">مكتبة المتدربين</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

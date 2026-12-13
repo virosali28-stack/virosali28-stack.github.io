@@ -1,9 +1,10 @@
-import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261213b';
-import { GitHub } from './github.js?v=20261213b';
+import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261213c';
+import { GitHub } from './github.js?v=20261213c';
 import {
   deriveKey, encryptBytes, decryptBytes, encryptJson, decryptJson, toB64, fromB64,
   randomId, DEFAULT_ITERATIONS, formatSize, assertCryptoAvailable, kindOf, KIND_LABEL
-} from './vault.js?v=20261213b';
+} from './vault.js?v=20261213c';
+import { buildQuizzes } from './admin-quizzes.js?v=20261213c';
 
 const $ = (id) => document.getElementById(id);
 const MB = 1024 * 1024;
@@ -112,7 +113,8 @@ const TABS = [
   { id: 'photo', label: 'صورة الواجهة', icon: 'image', build: buildPhoto },
   { id: 'certs', label: 'الشهادات', icon: 'award', build: buildCerts },
   { id: 'lessons', label: 'الدروس', icon: 'book', build: buildLessons },
-  { id: 'files', label: 'ملفات المكتبة', icon: 'lock', build: buildFiles }
+  { id: 'files', label: 'ملفات المكتبة', icon: 'lock', build: buildFiles },
+  { id: 'quizzes', label: 'الاختبارات', icon: 'edit', build: (root) => buildQuizzes(root, { S, field, status, saveProfileChanges }) }
 ];
 
 function buildApp() {
