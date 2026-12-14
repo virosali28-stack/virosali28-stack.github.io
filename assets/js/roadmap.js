@@ -1,4 +1,4 @@
-import { el, icon, safeUrl, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager } from './common.js?v=20261214a';
+import { el, icon, safeUrl, loadText, loadJSON, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager, codeBlock } from './common.js?v=20261214b';
 
 // صفحة خريطة التعلم: المخطط وحده، وكل خطوة تُفتح وحدها
 const DAYS = { 1: [1, 2], 2: [3, 4, 5], 3: [6, 7, 8] };
@@ -20,8 +20,115 @@ async function load() {
   return all;
 }
 
+// ===== المشروع التطبيقي: تشغيل الخطوات بالتدريج =====
+const PROJ = { json: 'assets/project/compressors.json', dir: 'projects/compressors/', store: 'proj-compressors-done' };
+let project = null;
+const doneSet = () => { try { return new Set(JSON.parse(localStorage.getItem(PROJ.store) || '[]')); } catch (e) { return new Set(); } };
+const markDone = (n) => { const d = doneSet(); d.add(n); try { localStorage.setItem(PROJ.store, JSON.stringify([...d])); } catch (e) {} };
+
+function outputNode(o) {
+  if (o.t === 'img') return el('figure', { class: 'proj-fig' }, el('img', { src: safeUrl(o.src), alt: 'رسم ناتج عن تشغيل الكود', loading: 'lazy' }));
+  return codeBlock(o.v, 'output');
+}
+
+function cellNode(cell, k, onRun) {
+  const out = el('div', { class: 'proj-out', hidden: true, 'aria-live': 'polite' });
+  const run = el('button', { class: 'btn btn--small proj-run', type: 'button' }, el('span', { class: 'proj-play', 'aria-hidden': 'true', text: '▶' }), `تشغيل الخلية ${k + 1}`);
+  const exec = (instant) => new Promise((resolve) => {
+    if (!out.hidden) { resolve(); return; }
+    run.disabled = true;
+    run.replaceChildren(el('span', { class: 'spinner spinner--sm', 'aria-hidden': 'true' }), 'جارٍ التشغيل…');
+    setTimeout(() => {
+      out.replaceChildren(...(cell.outputs.length ? cell.outputs.map(outputNode) : [el('p', { class: 'muted proj-noout', text: 'نُفّذت الخلية بنجاح، ولا تطبع مخرجات.' })]));
+      out.hidden = false;
+      run.replaceChildren(el('span', { 'aria-hidden': 'true', text: '✓' }), `نُفّذت الخلية ${k + 1}`);
+      run.classList.add('is-done');
+      onRun();
+      resolve();
+    }, instant ? 0 : 550 + Math.min(900, cell.code.length));
+  });
+  run.addEventListener('click', () => exec(false));
+  const node = el('div', { class: 'proj-cell' }, el('div', { class: 'proj-cell-head' }, el('span', { class: 'proj-cell-n', text: `In [${k + 1}]` }), run), codeBlock(cell.code, 'python'), out);
+  node.exec = exec;
+  return node;
+}
+
+function projectOverview(view) {
+  const done = doneSet();
+  const nb = PROJ.dir + 'compressor_maintenance.ipynb';
+  const colab = colabUrl(profile?.site, nb);
+  view.replaceChildren(
+    el('p', { class: 'part-crumb' }, el('a', { href: '#map', text: 'المخطط' }), el('span', { text: 'المشروع التطبيقي' })),
+    el('header', { class: 'proj-head' },
+      el('h1', { text: 'الصيانة التنبؤية لضواغط الغاز' }),
+      el('p', { class: 'summary', text: 'هل سيتعطل الضاغط خلال الأيام السبعة القادمة؟ مشروع كامل يطبّق خطوات الخريطة الثماني على بيانات 12 ضاغطًا في 4 وحدات معالجة لمدة 180 يومًا.' }),
+      el('ul', { class: 'qz-meta' }, ...['ملف Excel بثلاث أوراق مترابطة', 'أكثر من 2000 قيد', 'تنظيف وقيم مفقودة', '7 رسوم بيانية', '3 خوارزميات', 'مصفوفة الالتباس'].map((t) => el('li', { text: t })))),
+    el('div', { class: 'lesson-actions' },
+      el('a', { class: 'btn btn--primary', href: '#project-' + (Math.min(project.steps.length, (Math.max(0, ...done) || 0) + 1)) }, icon('arrow'), done.size ? 'أكمل من حيث توقفت' : 'ابدأ التشغيل من الخطوة 1'),
+      el('a', { class: 'btn', href: safeUrl(PROJ.dir + 'compressor_data.xlsx'), download: 'compressor_data.xlsx' }, icon('download'), 'البيانات (Excel)'),
+      el('a', { class: 'btn', href: safeUrl(nb), download: 'compressor_maintenance.ipynb' }, icon('notebook'), 'دفتر Jupyter'),
+      el('a', { class: 'btn', href: safeUrl(PROJ.dir + 'compressor_maintenance.py'), download: 'compressor_maintenance.py' }, icon('download'), 'برنامج Python'),
+      colab ? el('a', { class: 'btn', href: colab, target: '_blank', rel: 'noopener noreferrer' }, icon('external'), 'فتح في Google Colab') : ''),
+    el('div', { class: 'notice' }, el('strong', { text: 'عن البيانات: ' }), 'بيانات تدريبية مُحاكاة لشركة غاز مُتخيَّلة، مبنية بقواعد تشغيلية واقعية، وفيها أخطاء مقصودة للتدريب على التنظيف. المخرجات المعروضة في كل خطوة حقيقية، من تشغيل الكود نفسه على هذه البيانات.'),
+    el('h2', { class: 'toc-title', text: `خطوات المشروع (${done.size} من ${project.steps.length} مكتملة)` }),
+    el('nav', { class: 'toc', 'aria-label': 'خطوات المشروع' }, el('ol', { class: 'toc-list' }, ...project.steps.map((st) => el('li', {},
+      el('a', { href: '#project-' + st.n, class: done.has(st.n) ? 'is-done' : null },
+        el('span', { class: 'toc-n', text: done.has(st.n) ? '✓' : String(st.n) }), el('span', { class: 'toc-t', text: st.title }), icon('arrow')))))));
+}
+
+function projectStep(view, i) {
+  const st = project.steps[i];
+  const total = project.steps.length;
+  const outro = el('div', { class: 'prose proj-outro', hidden: true }, el('h3', { text: 'ماذا نستنتج؟' }), ...renderMarkdown(st.outro));
+  let ran = 0;
+  const cells = st.cells.map((c, k) => cellNode(c, k, () => {
+    ran++;
+    if (ran === st.cells.length) { outro.hidden = false; markDone(st.n); runAll.parentElement.hidden = true; }
+  }));
+  const runAll = el('button', { class: 'btn btn--primary', type: 'button' }, el('span', { 'aria-hidden': 'true', text: '▶▶' }), st.cells.length > 1 ? 'تشغيل كل خلايا الخطوة' : 'تشغيل الخطوة');
+  runAll.addEventListener('click', async () => { runAll.disabled = true; for (const c of cells) await c.exec(false); });
+  const hrefOf = (k) => '#project-' + (k + 1);
+  view.replaceChildren(
+    el('p', { class: 'part-crumb' }, el('a', { href: '#map', text: 'المخطط' }), el('a', { href: '#project', text: 'المشروع التطبيقي' }), el('span', { text: `الخطوة ${st.n} من ${total}` })),
+    el('div', { class: 'proj-progress', role: 'progressbar', 'aria-valuemin': '1', 'aria-valuemax': String(total), 'aria-valuenow': String(st.n), 'aria-label': 'تقدمك في المشروع' }, el('span')),
+    el('div', { class: 'prose' }, el('h2', { text: `الخطوة ${st.n}: ${st.title}` }), ...renderMarkdown(st.intro)),
+    el('div', { class: 'proj-runbar' }, runAll, el('small', { class: 'muted', text: 'أو شغّل الخلايا واحدة واحدة بالترتيب.' })),
+    ...cells, outro,
+    sectionPager(project.steps, i, hrefOf, '#project', 'كل خطوات المشروع'));
+  view.querySelector('.proj-progress span').style.width = `${Math.round(st.n / total * 100)}%`;
+}
+
+async function showProject(h) {
+  const view = $('project-view');
+  if (!project) {
+    view.replaceChildren(el('p', { class: 'muted', text: 'جارٍ تحميل المشروع…' }));
+    try { project = await loadJSON(PROJ.json); }
+    catch (e) { view.replaceChildren(el('p', { text: 'تعذّر تحميل المشروع. أعد تحميل الصفحة.' })); return; }
+  }
+  const m = /^project-(\d+)$/.exec(h);
+  const i = m ? Number(m[1]) - 1 : -1;
+  if (i >= 0 && i < project.steps.length) {
+    projectStep(view, i);
+    document.title = `${project.steps[i].title} | الصيانة التنبؤية لضواغط الغاز`;
+  } else {
+    projectOverview(view);
+    document.title = 'المشروع التطبيقي: الصيانة التنبؤية لضواغط الغاز';
+  }
+  window.scrollTo({ top: 0 });
+  view.focus({ preventScroll: true });
+}
+
 function show() {
   let h = decodeURIComponent(location.hash.slice(1));
+  const isProj = /^project(-\d+)?$/.test(h);
+  $('project-view').hidden = !isProj;
+  if (isProj) {
+    $('map').hidden = true;
+    document.querySelector('.learn-intro').hidden = true;
+    $('step-view').hidden = true;
+    showProject(h);
+    return;
+  }
   const dm = /^day-(\d)$/.exec(h);
   if (dm && DAYS[dm[1]]) h = 'step-' + DAYS[dm[1]][0];
   const m = /^step-(\d)$/.exec(h);

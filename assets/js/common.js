@@ -199,7 +199,7 @@ function inline(text) {
   return out;
 }
 
-function codeBlock(code, lang) {
+export function codeBlock(code, lang) {
   const btn = el('button', { type: 'button', text: 'نسخ' });
   btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(code); btn.textContent = 'تم النسخ'; }

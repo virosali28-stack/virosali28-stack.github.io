@@ -1,5 +1,5 @@
-import { el, icon, toast } from './common.js?v=20261214a';
-import { quizEndpoint, quizCall } from './quizapi.js?v=20261214a';
+import { el, icon, toast } from './common.js?v=20261214b';
+import { quizEndpoint, quizCall } from './quizapi.js?v=20261214b';
 
 // تبويب «التقييمات» في لوحة التحكم: إعدادات الاستمارة، ومراجعة الآراء ونشرها، والتصدير
 let C = null;

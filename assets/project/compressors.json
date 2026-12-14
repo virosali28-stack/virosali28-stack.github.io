@@ -1,0 +1,545 @@
+{
+"id": "compressors",
+"title": "الصيانة التنبؤية لضواغط الغاز",
+"steps": [
+{
+"n": 1,
+"title": "فهم المشكلة وتجهيز الأدوات",
+"intro": "في شركة غاز مُتخيَّلة 12 ضاغطًا موزعة على 4 وحدات معالجة. عطل الضاغط المفاجئ يوقف الإنتاج ساعات طويلة ويكلّف قطع غيار وإصلاحًا عاجلًا.\n\n**السؤال الذي نريد أن يجيب عنه النظام:** من قراءات اليوم، **هل سيتعطل هذا الضاغط خلال الأيام السبعة القادمة؟**\nإذا عرفنا الجواب مبكرًا، نجدول الصيانة قبل العطل بدل أن نُفاجأ به. هذا هو معنى **الصيانة التنبؤية** (Predictive Maintenance).\n\nنبدأ باستيراد المكتبات الثلاث الأساسية: **pandas** للجداول، و**numpy** للحسابات الرقمية، و**matplotlib** للرسوم.",
+"outro": "إذا ظهرت أرقام الإصدارات دون أخطاء، فالأدوات جاهزة. نستخدم في الخطوات القادمة مكتبة **scikit-learn** أيضًا لبناء النماذج.",
+"cells": [
+{
+"code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# إعدادات عرض الجداول\npd.set_option('display.width', 140)\npd.set_option('display.max_columns', 14)\n\nprint('pandas', pd.__version__, '| numpy', np.__version__)",
+"outputs": [
+{
+"t": "text",
+"v": "pandas 3.0.5 | numpy 2.5.3"
+}
+]
+}
+]
+},
+{
+"n": 2,
+"title": "قراءة ملف Excel بأوراقه الثلاث",
+"intro": "البيانات في ملف Excel واحد فيه ثلاث أوراق مترابطة:\n- **compressors**: بطاقة تعريف كل ضاغط (طرازه وسنة تركيبه وآخر صيانة شاملة).\n- **daily_readings**: قراءات الحساسات اليومية لكل ضاغط لمدة 180 يومًا.\n- **events**: سجل الأعطال والصيانات المخططة.\n\nالأمر `pd.read_excel(..., sheet_name=None)` يقرأ كل الأوراق مرة واحدة في قاموس: المفتاح اسم الورقة، والقيمة جدولها.",
+"outro": "جدول القراءات اليومية هو الأكبر: أكثر من **2000 قيد**، قراءة لكل ضاغط في كل يوم. والعمود `compressor_id` موجود في الأوراق الثلاث، وهو **المفتاح** الذي سنربطها به لاحقًا.",
+"cells": [
+{
+"code": "from pathlib import Path\n\n# يقرأ الملف من المجلد نفسه، أو من الموقع مباشرة إذا شغّلت الدفتر في Google Colab\nDATA_URL = 'https://virosali28-stack.github.io/projects/compressors/compressor_data.xlsx'\npath = 'compressor_data.xlsx' if Path('compressor_data.xlsx').exists() else DATA_URL\n\nsheets = pd.read_excel(path, sheet_name=None)\nfor name, table in sheets.items():\n    print(f'{name:16} {table.shape[0]:5} صف × {table.shape[1]} عمود')\n\ncompressors = sheets['compressors']\ndaily = sheets['daily_readings']\nevents = sheets['events']",
+"outputs": [
+{
+"t": "text",
+"v": "compressors         12 صف × 7 عمود\ndaily_readings    2188 صف × 11 عمود\nevents              93 صف × 6 عمود\ndata_dictionary     22 صف × 4 عمود\nabout                4 صف × 1 عمود"
+}
+]
+},
+{
+"code": "print(compressors.head().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "  compressor_id    unit   model compressor_type  install_year  rated_power_kw last_overhaul_date\n0          C-01  Unit-1  RC-200   Reciprocating          2009             900         2024-07-24\n1          C-02  Unit-1  RC-200   Reciprocating          2012             900         2023-06-16\n2          C-03  Unit-1  CF-500     Centrifugal          2018            2200         2023-03-16\n3          C-04  Unit-2  RC-350   Reciprocating          2010            1400         2024-03-18\n4          C-05  Unit-2  RC-350   Reciprocating          2016            1400         2023-10-06"
+}
+]
+},
+{
+"code": "print(daily.head().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "        date compressor_id  run_hours  ambient_temp_c  suction_pressure_bar  discharge_pressure_bar  discharge_temp_c vibration_mm_s  oil_temp_c  oil_pressure_bar  motor_current_a\n0 2025-02-01          C-01         24            16.6                 26.95                   73.68             117.0           2.38        51.0              3.23            218.5\n1 2025-02-01          C-03         24            16.6                 25.25                   61.76             118.7           2.27        52.2              3.29              NaN\n2 2025-02-01          C-04         24            16.6                 27.02                   74.57             123.4           2.22        52.5              2.91            327.0\n3 2025-02-01          C-05         24            16.6                 26.23                   70.67             114.6           2.65        48.7              3.31            319.4\n4 2025-02-01          C-06         24            16.6                 24.77                   65.41             117.5           0.87        47.5              3.41            500.8"
+}
+]
+},
+{
+"code": "print(events.head().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "  event_id compressor_id  event_date           event_type    failure_mode  downtime_hours\n0   EV-084          C-12  2025-02-14              failure  Bearing damage              14\n1   EV-028          C-04  2025-02-17              Failure     Overheating              36\n2   EV-071          C-10  2025/02/17              Failure  Bearing damage              14\n3   EV-007          C-01  20/02/2025  Planned maintenance             NaN              12\n4   EV-009          C-02  2025-02-24              Failure  Bearing damage              10"
+}
+]
+}
+]
+},
+{
+"n": 3,
+"title": "الاستكشاف الأولي: ماذا في البيانات من مشكلات؟",
+"intro": "قبل أي تحليل نفحص البيانات بثلاثة أوامر:\n- `info()` يعرض نوع كل عمود وعدد القيم غير المفقودة.\n- `isna().sum()` يعدّ القيم المفقودة في كل عمود.\n- `duplicated().sum()` يعدّ الصفوف المكررة تمامًا.",
+"outro": "اكتشفنا مشكلات حقيقية تتكرر في بيانات المصانع:\n1. **رقم الضاغط مكتوب بصيغ مختلفة** (`c-03` و`C03` و`C 03`)، فيعدّه الحاسوب ضواغط مختلفة.\n2. **عمود الاهتزاز نوعه نصي (object)** لأن بعض القيم مكتوبة بفاصلة مثل `3,4`.\n3. **قيم مفقودة** في عدة حساسات.\n4. **قيم مستحيلة:** حرارة 999 وضغط زيت سالب، وهي رموز يرسلها الحساس عند عطله.\n5. **صفوف مكررة** و**تواريخ أحداث بصيغ مختلفة**.\n\nنعالج هذه المشكلات واحدة واحدة في الخطوات القادمة.",
+"cells": [
+{
+"code": "daily.info()",
+"outputs": [
+{
+"t": "text",
+"v": "<class 'pandas.DataFrame'>\nRangeIndex: 2188 entries, 0 to 2187\nData columns (total 11 columns):\n #   Column                  Non-Null Count  Dtype         \n---  ------                  --------------  -----         \n 0   date                    2188 non-null   datetime64[us]\n 1   compressor_id           2188 non-null   str           \n 2   run_hours               2188 non-null   int64         \n 3   ambient_temp_c          2167 non-null   float64       \n 4   suction_pressure_bar    2188 non-null   float64       \n 5   discharge_pressure_bar  2188 non-null   float64       \n 6   discharge_temp_c        2126 non-null   float64       \n 7   vibration_mm_s          2121 non-null   object        \n 8   oil_temp_c              2145 non-null   float64       \n 9   oil_pressure_bar        2122 non-null   float64       \n 10  motor_current_a         2145 non-null   float64       \ndtypes: datetime64[us](1), float64(7), int64(1), object(1), str(1)\nmemory usage: 188.2+ KB"
+}
+]
+},
+{
+"code": "print('القيم المفقودة في كل عمود:')\nprint(daily.isna().sum().to_string())\nprint('\\nعدد الصفوف المكررة:', daily.duplicated().sum())",
+"outputs": [
+{
+"t": "text",
+"v": "القيم المفقودة في كل عمود:\ndate                       0\ncompressor_id              0\nrun_hours                  0\nambient_temp_c            21\nsuction_pressure_bar       0\ndischarge_pressure_bar     0\ndischarge_temp_c          62\nvibration_mm_s            67\noil_temp_c                43\noil_pressure_bar          66\nmotor_current_a           43\n\nعدد الصفوف المكررة: 28"
+}
+]
+},
+{
+"code": "print('صيغ رقم الضاغط الموجودة فعلًا:')\nprint(sorted(daily['compressor_id'].unique()))\nprint('\\nأنواع الأحداث:')\nprint(events['event_type'].unique().tolist())\nprint('\\nأمثلة لتواريخ الأحداث:')\nprint(events['event_date'].head(8).tolist())",
+"outputs": [
+{
+"t": "text",
+"v": "صيغ رقم الضاغط الموجودة فعلًا:\n[' C-01 ', ' C-02 ', ' C-03 ', ' C-05 ', ' C-06 ', ' C-07 ', ' C-08 ', ' C-09 ', ' C-10 ', ' C-11 ', ' C-12 ', 'C 02', 'C 03', 'C 04', 'C 05', 'C 06', 'C 07', 'C 08', 'C 09', 'C 10', 'C 11', 'C 12', 'C-01', 'C-02', 'C-03', 'C-04', 'C-05', 'C-06', 'C-07', 'C-08', 'C-09', 'C-10', 'C-11', 'C-12', 'C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'c-01', 'c-02', 'c-03', 'c-04', 'c-05', 'c-06', 'c-07', 'c-08', 'c-09', 'c-10', 'c-11']\n\nأنواع الأحداث:\n['failure', 'Failure', 'Planned maintenance', 'planned maintenance']\n\nأمثلة لتواريخ الأحداث:\n['2025-02-14', '2025-02-17', '2025/02/17', '20/02/2025', '2025-02-24', '2025/02/24', '24/02/2025', '2025-02-27']"
+}
+]
+},
+{
+"code": "print(daily.describe().round(2).T[['count', 'mean', 'min', 'max']].to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "                         count                        mean                  min                  max\ndate                      2188  2025-05-01 16:35:06.032906  2025-02-01 00:00:00  2025-07-30 00:00:00\nrun_hours               2188.0                       22.95                  0.0                 24.0\nambient_temp_c          2167.0                        32.5                 14.5                 51.8\nsuction_pressure_bar    2188.0                       24.99                20.71                28.88\ndischarge_pressure_bar  2188.0                        67.2                23.31                77.36\ndischarge_temp_c        2126.0                      131.21                 21.1                999.0\noil_temp_c              2145.0                       56.58                 19.1                 72.0\noil_pressure_bar        2122.0                         3.2                -9.99                 3.72\nmotor_current_a         2145.0                      361.08                  0.0                566.7"
+}
+]
+}
+]
+},
+{
+"n": 4,
+"title": "تنظيف النصوص وأنواع البيانات",
+"intro": "نوحّد رقم الضاغط بثلاث عمليات نصية متتالية: إزالة المسافات بـ `str.strip()`، وتحويل الحروف إلى كبيرة بـ `str.upper()`، ثم تعبير نمطي (regex) يحوّل `C03` و`C 03` إلى `C-03`.\n\nثم نحوّل الاهتزاز إلى رقم: نستبدل الفاصلة بنقطة، ونستخدم `pd.to_numeric` الذي يحوّل أي قيمة غير صالحة إلى قيمة مفقودة بدل أن يوقف البرنامج.",
+"outro": "أصبح عندنا 12 رقمًا موحدًا للضواغط بالضبط، وعمود اهتزاز رقمي، وكل تواريخ الأحداث مقروءة.",
+"cells": [
+{
+"code": "daily['compressor_id'] = (daily['compressor_id'].str.strip().str.upper()\n                          .str.replace(r'^C[\\s-]?(\\d{2})$', r'C-\\1', regex=True))\nprint(sorted(daily['compressor_id'].unique()))",
+"outputs": [
+{
+"t": "text",
+"v": "['C-01', 'C-02', 'C-03', 'C-04', 'C-05', 'C-06', 'C-07', 'C-08', 'C-09', 'C-10', 'C-11', 'C-12']"
+}
+]
+},
+{
+"code": "vib_text = daily['vibration_mm_s'].astype(str).str.replace(',', '.', regex=False)\ndaily['vibration_mm_s'] = pd.to_numeric(vib_text, errors='coerce')\nprint('نوع عمود الاهتزاز الآن:', daily['vibration_mm_s'].dtype)",
+"outputs": [
+{
+"t": "text",
+"v": "نوع عمود الاهتزاز الآن: float64"
+}
+]
+},
+{
+"code": "# الأحداث: توحيد كتابة النوع، وقراءة التواريخ بصيغها الثلاث\nevents['event_type'] = events['event_type'].str.strip().str.capitalize()\n\ndef parse_date(text):\n    for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%Y/%m/%d'):\n        try:\n            return pd.to_datetime(text, format=fmt)\n        except ValueError:\n            pass\n    return pd.NaT\n\nevents['event_date'] = events['event_date'].astype(str).map(parse_date)\nprint(events['event_type'].value_counts().to_string())\nprint('تواريخ لم تُقرأ:', events['event_date'].isna().sum())",
+"outputs": [
+{
+"t": "text",
+"v": "event_type\nFailure                69\nPlanned maintenance    24\nتواريخ لم تُقرأ: 0"
+}
+]
+}
+]
+},
+{
+"n": 5,
+"title": "معالجة القيم المستحيلة والصفوف المكررة",
+"intro": "بعض القيم ليست مفقودة لكنها **مستحيلة فيزيائيًا**: حرارة تصريف 999، واهتزاز سالب، وضغط زيت سالب. هذه رموز أعطال حساسات، وتركها يفسد المتوسطات والنماذج.\n\nالقاعدة: نحدد لكل حساس **مدى منطقيًا**، وما خرج عنه نعدّه قيمة مفقودة (`NaN`) لنعالجه في الخطوة التالية. نستخدم `between` و`mask`.",
+"outro": "بعد الحذف أصبح لكل ضاغط قراءة واحدة في كل يوم، أي 12 × 180 = **2160 قيدًا**.\n\nلاحظ أننا فحصنا التكرار مرتين: مرة للصف كاملًا، ومرة للمفتاح (التاريخ + الضاغط). الفحص الثاني يكشف قراءتين مختلفتين لليوم نفسه إن وُجدتا.",
+"cells": [
+{
+"code": "valid = {\n    'discharge_temp_c': (0, 250),\n    'vibration_mm_s':   (0, 50),\n    'oil_pressure_bar': (0, 10),\n    'oil_temp_c':       (0, 150),\n    'motor_current_a':  (0, 1000),\n}\nfor col, (lo, hi) in valid.items():\n    bad = ~daily[col].between(lo, hi) & daily[col].notna()\n    daily[col] = daily[col].mask(bad)\n    print(f'{col:18} قيم مستحيلة حُوّلت إلى مفقودة: {bad.sum()}')",
+"outputs": [
+{
+"t": "text",
+"v": "discharge_temp_c   قيم مستحيلة حُوّلت إلى مفقودة: 13\nvibration_mm_s     قيم مستحيلة حُوّلت إلى مفقودة: 9\noil_pressure_bar   قيم مستحيلة حُوّلت إلى مفقودة: 6\noil_temp_c         قيم مستحيلة حُوّلت إلى مفقودة: 0\nmotor_current_a    قيم مستحيلة حُوّلت إلى مفقودة: 0"
+}
+]
+},
+{
+"code": "before = len(daily)\ndaily = daily.drop_duplicates()\nprint('صفوف مكررة حُذفت:', before - len(daily))\nprint('تكرار (التاريخ + الضاغط) بعد الحذف:', daily.duplicated(['date', 'compressor_id']).sum())\nprint('عدد الصفوف الآن:', len(daily))",
+"outputs": [
+{
+"t": "text",
+"v": "صفوف مكررة حُذفت: 28\nتكرار (التاريخ + الضاغط) بعد الحذف: 0\nعدد الصفوف الآن: 2160"
+}
+]
+}
+]
+},
+{
+"n": 6,
+"title": "معالجة القيم المفقودة",
+"intro": "عندنا ثلاث طرق شائعة لتعويض القيم المفقودة:\n- **المتوسط العام لكل البيانات:** سهل، لكنه يخلط ضاغطًا جديدًا بضاغط قديم، وشتاءً بصيف.\n- **الوسيط لكل ضاغط:** أفضل، لأنه لا يتأثر بالقيم الشاذة.\n- **القيمة السابقة للضاغط نفسه** (`ffill`): الأنسب للحساسات، لأن قراءة اليوم قريبة عادةً من قراءة الأمس.\n\nنستخدم القيمة السابقة لمدة لا تزيد على 3 أيام، ثم الوسيط لكل ضاغط لما يتبقى.",
+"outro": "لاحظ الفرق الكبير بين وسيط الاهتزاز من ضاغط إلى آخر. لو عوّضنا بمتوسط عام واحد لأعطينا الضاغط الطارد المركزي قيمة اهتزاز ضاغط ترددي قديم، وهذا خطأ.\n\n**القاعدة:** عوّض القيمة المفقودة بما يشبه سياقها، لا بأي رقم.",
+"cells": [
+{
+"code": "sensors = ['ambient_temp_c', 'discharge_temp_c', 'vibration_mm_s',\n           'oil_temp_c', 'oil_pressure_bar', 'motor_current_a']\nprint('المفقود قبل المعالجة:')\nprint(daily[sensors].isna().sum().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "المفقود قبل المعالجة:\nambient_temp_c      21\ndischarge_temp_c    74\nvibration_mm_s      75\noil_temp_c          43\noil_pressure_bar    70\nmotor_current_a     43"
+}
+]
+},
+{
+"code": "# مقارنة الطرق على عمود الاهتزاز\nexample = daily.sort_values(['compressor_id', 'date'])['vibration_mm_s']\nprint('المتوسط العام للاهتزاز:', round(example.mean(), 2))\nprint('الوسيط العام:', round(example.median(), 2))\nprint('الوسيط لكل ضاغط:')\nprint(daily.groupby('compressor_id')['vibration_mm_s'].median().round(2).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "المتوسط العام للاهتزاز: 2.88\nالوسيط العام: 2.66\nالوسيط لكل ضاغط:\ncompressor_id\nC-01    2.74\nC-02    2.99\nC-03    2.31\nC-04    3.32\nC-05    2.76\nC-06    2.09\nC-07    2.73\nC-08    2.69\nC-09    2.13\nC-10    3.08\nC-11    2.59\nC-12    1.87"
+}
+]
+},
+{
+"code": "daily = daily.sort_values(['compressor_id', 'date']).reset_index(drop=True)\ng = daily.groupby('compressor_id')\nfor col in sensors:\n    daily[col] = g[col].ffill(limit=3)\n    daily[col] = daily[col].fillna(g[col].transform('median'))\n\nprint('المفقود بعد المعالجة:', int(daily[sensors].isna().sum().sum()))",
+"outputs": [
+{
+"t": "text",
+"v": "المفقود بعد المعالجة: 0"
+}
+]
+}
+]
+},
+{
+"n": 7,
+"title": "الربط بين الجداول (merge)",
+"intro": "القراءات اليومية وحدها لا تكفي: نحتاج من جدول الضواغط **سنة التركيب** لنحسب عمر الضاغط، ومن جدول الأحداث **تاريخ آخر صيانة** قبل كل قراءة.\n\n- `merge` يربط جدولين بعمود مشترك، مثل `VLOOKUP` في Excel لكن أقوى. الخيار `validate='many_to_one'` يتأكد أن لكل ضاغط صفًا واحدًا في جدول الضواغط.\n- `merge_asof` يربط كل قراءة **بأقرب حدث سابق لها** في الزمن، وهذا ما نحتاجه لمعرفة آخر صيانة.",
+"outro": "أصبح عندنا جدول واحد شامل يجمع معلومات الأوراق الثلاث، وفيه عمودان جديدان مهمان: **عمر الضاغط** و**الأيام منذ آخر صيانة**.\n\nفي الجدول المعروض ترى العدّاد يرتفع يومًا بعد يوم، ثم يعود إلى 1 بعد كل صيانة.",
+"cells": [
+{
+"code": "df = daily.merge(compressors, on='compressor_id', how='left', validate='many_to_one')\ndf['age_years'] = df['date'].dt.year - df['install_year']\nprint(df[['date', 'compressor_id', 'unit', 'model', 'compressor_type', 'age_years']].head().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "        date compressor_id    unit   model compressor_type  age_years\n0 2025-02-01          C-01  Unit-1  RC-200   Reciprocating         16\n1 2025-02-02          C-01  Unit-1  RC-200   Reciprocating         16\n2 2025-02-03          C-01  Unit-1  RC-200   Reciprocating         16\n3 2025-02-04          C-01  Unit-1  RC-200   Reciprocating         16\n4 2025-02-05          C-01  Unit-1  RC-200   Reciprocating         16"
+}
+]
+},
+{
+"code": "# آخر صيانة (مخططة أو بعد عطل) قبل كل قراءة\nservice = events[['compressor_id', 'event_date']].rename(columns={'event_date': 'last_service'})\ndf = pd.merge_asof(df.sort_values('date'), service.sort_values('last_service'),\n                   left_on='date', right_on='last_service', by='compressor_id',\n                   direction='backward', allow_exact_matches=False)\ndf['last_service'] = df['last_service'].fillna(df['last_overhaul_date'])\ndf['days_since_service'] = (df['date'] - df['last_service']).dt.days\ndf = df.sort_values(['compressor_id', 'date']).reset_index(drop=True)\nprint(df[['date', 'compressor_id', 'last_service', 'days_since_service']].iloc[25:31].to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "         date compressor_id last_service  days_since_service\n25 2025-02-26          C-01   2025-02-20                   6\n26 2025-02-27          C-01   2025-02-20                   7\n27 2025-02-28          C-01   2025-02-20                   8\n28 2025-03-01          C-01   2025-02-20                   9\n29 2025-03-02          C-01   2025-02-20                  10\n30 2025-03-03          C-01   2025-02-20                  11"
+}
+]
+}
+]
+},
+{
+"n": 8,
+"title": "بناء عمود الهدف: هل سيتعطل خلال 7 أيام؟",
+"intro": "النموذج يتعلم من أمثلة لها جواب معروف. الجواب هنا عمود جديد اسمه `fail_7d`:\n- **1** إذا وقع عطل لهذا الضاغط خلال الأيام السبعة التالية لتاريخ القراءة.\n- **0** إذا لم يقع.\n\nنبنيه بربط كل قراءة بأعطال الضاغط نفسه، ثم نحسب الفرق بالأيام بين تاريخ العطل وتاريخ القراءة.",
+"outro": "نحو **23%** فقط من القراءات تسبق عطلًا. هذا يسمى **عدم توازن الفئات**، وسنرى في التقييم لماذا يجعل «الدقة» وحدها مقياسًا مضللًا.",
+"cells": [
+{
+"code": "fails = events.loc[events['event_type'] == 'Failure', ['compressor_id', 'event_date']]\npairs = df[['compressor_id', 'date']].reset_index().merge(fails, on='compressor_id')\ngap = (pairs['event_date'] - pairs['date']).dt.days\nhit = pairs.loc[gap.between(1, 7), 'index'].unique()\n\ndf['fail_7d'] = 0\ndf.loc[hit, 'fail_7d'] = 1\nprint('عدد الأعطال المسجلة:', len(fails))\nprint(df['fail_7d'].value_counts().rename({0: 'لا عطل قريب (0)', 1: 'عطل خلال 7 أيام (1)'}).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "عدد الأعطال المسجلة: 69\nfail_7d\nلا عطل قريب (0)        1677\nعطل خلال 7 أيام (1)     483"
+}
+]
+},
+{
+"code": "# أيام التوقف الكامل لا تصلح للتنبؤ: الضاغط متوقف أصلًا\nstopped = df['run_hours'] == 0\nprint('أيام توقف كامل:', stopped.sum())\ndf = df[~stopped].copy()\nprint('نسبة الحالات الإيجابية بعد الاستبعاد:', round(df['fail_7d'].mean() * 100, 1), '%')",
+"outputs": [
+{
+"t": "text",
+"v": "أيام توقف كامل: 29\nنسبة الحالات الإيجابية بعد الاستبعاد: 22.7 %"
+}
+]
+}
+]
+},
+{
+"n": 9,
+"title": "هندسة الميزات وأوامر numpy",
+"intro": "العطل لا يحدث فجأة: يرتفع الاهتزاز وتزداد الحرارة **تدريجيًا** قبله بأيام. قراءة يوم واحد قد تخدع، لكن **الاتجاه** أصدق.\n\nلذلك نصنع ميزات جديدة من القديمة:\n- **متوسط الاهتزاز آخر 3 أيام** بـ `rolling`.\n- **تغيّر الاهتزاز خلال 3 أيام** بـ `diff`.\n- **نسبة الضغط** (التصريف ÷ السحب).\n- **إنذار الاهتزاز:** 1 إذا تجاوز 7.1 مم/ث، وهو حد إنذار شائع في المعيار الدولي للاهتزاز، ونحسبه بـ `np.where`.",
+"outro": "الأمر `np.percentile` يخبرنا أن 90% من القراءات أقل من قيمة معينة. أما القيم العالية في الأطراف، فهي التي تهمنا لأنها تسبق الأعطال عادة.",
+"cells": [
+{
+"code": "g = df.groupby('compressor_id')\ndf['vib_mean_3d'] = g['vibration_mm_s'].transform(lambda s: s.rolling(3, min_periods=1).mean())\ndf['vib_change_3d'] = g['vibration_mm_s'].diff(3).fillna(0)\ndf['oil_press_mean_3d'] = g['oil_pressure_bar'].transform(lambda s: s.rolling(3, min_periods=1).mean())\ndf['dtemp_change_3d'] = g['discharge_temp_c'].diff(3).fillna(0)\ndf['pressure_ratio'] = (df['discharge_pressure_bar'] / df['suction_pressure_bar']).round(2)\ndf['vib_alarm'] = np.where(df['vibration_mm_s'] > 7.1, 1, 0)\n\nprint(df[['date', 'compressor_id', 'vibration_mm_s', 'vib_mean_3d', 'vib_change_3d', 'vib_alarm', 'fail_7d']].iloc[40:48].to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "         date compressor_id  vibration_mm_s  vib_mean_3d  vib_change_3d  vib_alarm  fail_7d\n41 2025-03-14          C-01            2.37     2.686667          -0.57          0        0\n42 2025-03-15          C-01            2.66     2.666667          -0.06          0        0\n43 2025-03-16          C-01            2.57     2.533333          -0.40          0        0\n44 2025-03-17          C-01            2.52     2.583333           0.15          0        0\n45 2025-03-18          C-01            1.92     2.336667          -0.74          0        0\n46 2025-03-19          C-01            1.92     2.120000          -0.65          0        0\n47 2025-03-20          C-01            2.05     1.963333          -0.47          0        0\n48 2025-03-21          C-01            2.57     2.180000           0.65          0        0"
+}
+]
+},
+{
+"code": "# أوامر numpy الأساسية على مصفوفة الاهتزاز\nvib = df['vibration_mm_s'].to_numpy()\nprint('عدد القيم:', vib.size)\nprint('المتوسط والانحراف المعياري:', np.round(vib.mean(), 2), np.round(vib.std(), 2))\nprint('المئين 50 و90 و99:', np.round(np.percentile(vib, [50, 90, 99]), 2))\nprint('عدد الإنذارات:', np.sum(vib > 7.1))\nprint('معامل الارتباط بين الاهتزاز والهدف:', np.round(np.corrcoef(vib, df['fail_7d'])[0, 1], 3))",
+"outputs": [
+{
+"t": "text",
+"v": "عدد القيم: 2131\nالمتوسط والانحراف المعياري: 2.91 1.16\nالمئين 50 و90 و99: [2.68 4.15 7.23]\nعدد الإنذارات: 29\nمعامل الارتباط بين الاهتزاز والهدف: 0.538"
+}
+]
+}
+]
+},
+{
+"n": 10,
+"title": "التحليل بـ pandas: أين تتركز الأعطال؟",
+"intro": "قبل النماذج نسأل البيانات أسئلة مباشرة بثلاث أدوات:\n- `groupby` يجمع حسب فئة ويحسب لكل مجموعة.\n- `pivot_table` يصنع جدولًا محوريًا، مثل الجداول المحورية في Excel.\n- `agg` يطبّق عدة حسابات معًا.",
+"outro": "نتائج مفيدة للإدارة قبل أي نموذج:\n- الأعطال **ليست موزعة بالتساوي**: الضاغط C-02 تعطل 9 مرات، وC-11 مرتين فقط.\n- **تلف المحامل** أكثر الأعطال تكرارًا (28 من 69)، و**عطل الصمامات** أطولها توقفًا (24 ساعة في المتوسط).\n- متوسط الاهتزاز يبلغ أعلاه في **حزيران** في أغلب الوحدات.\n- **الضواغط القديمة (12 سنة فأكثر)** أعلى نسبة (27.7%)، لكن الحديثة ليست بعيدة (22.3%). إذن **العمر وحده لا يكفي** للتنبؤ، ونحتاج قراءات الحساسات.",
+"cells": [
+{
+"code": "f = events[events['event_type'] == 'Failure'].merge(compressors, on='compressor_id')\nsummary = (f.groupby('compressor_id')\n             .agg(failures=('event_id', 'count'), downtime_h=('downtime_hours', 'sum'))\n             .join(compressors.set_index('compressor_id')[['model', 'install_year']])\n             .sort_values('failures', ascending=False))\nprint(summary.to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "               failures  downtime_h   model  install_year\ncompressor_id                                            \nC-02                  9         164  RC-200          2012\nC-04                  8         190  RC-350          2010\nC-12                  8         170  CF-500          2019\nC-03                  7         152  CF-500          2018\nC-10                  7         200  RC-350          2011\nC-01                  6         154  RC-200          2009\nC-06                  5          92  CF-500          2020\nC-07                  5         106  RC-200          2008\nC-08                  4          96  RC-350          2014\nC-05                  4          54  RC-350          2016\nC-09                  4          90  CF-500          2021\nC-11                  2          26  RC-200          2015"
+}
+]
+},
+{
+"code": "print('الأعطال حسب النوع:')\nprint(f.groupby('failure_mode').agg(count=('event_id', 'count'), mean_downtime_h=('downtime_hours', 'mean')).round(1).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "الأعطال حسب النوع:\n                count  mean_downtime_h\nfailure_mode                          \nBearing damage     28             20.5\nOil leak           15             21.9\nOverheating        14             21.7\nValve failure      12             24.0"
+}
+]
+},
+{
+"code": "df['month'] = df['date'].dt.month\npivot = df.pivot_table(index='month', columns='unit', values='vibration_mm_s', aggfunc='mean').round(2)\nprint('متوسط الاهتزاز شهريًا لكل وحدة:')\nprint(pivot.to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "متوسط الاهتزاز شهريًا لكل وحدة:\nunit   Unit-1  Unit-2  Unit-3  Unit-4\nmonth                                \n2        3.13    2.67    2.85    3.00\n3        3.05    2.94    2.58    2.91\n4        2.95    3.28    2.57    2.89\n5        2.95    2.89    2.63    2.81\n6        3.10    3.46    3.06    2.84\n7        2.98    2.92    2.57    2.85"
+}
+]
+},
+{
+"code": "age_rate = df.groupby(pd.cut(df['age_years'], [0, 6, 11, 20], labels=['حديث (≤6)', 'متوسط (7-11)', 'قديم (12+)']), observed=True)['fail_7d'].mean().mul(100).round(1)\nprint('نسبة الأيام التي تسبق عطلًا حسب عمر الضاغط (%):')\nprint(age_rate.to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "نسبة الأيام التي تسبق عطلًا حسب عمر الضاغط (%):\nage_years\nحديث (≤6)       22.3\nمتوسط (7-11)    16.6\nقديم (12+)      27.7"
+}
+]
+}
+]
+},
+{
+"n": 11,
+"title": "الرسوم البيانية (1): كيف يبدو العطل قبل وقوعه؟",
+"intro": "الرسم يكشف ما لا تكشفه الأرقام. نرسم اهتزاز ضاغط واحد عبر الزمن، ونضع خطًا أحمر عند كل عطل، ثم نقارن توزيع الاهتزاز بين الأيام العادية والأيام التي تسبق عطلًا.",
+"outro": "**الرسم الأول:** يرتفع الاهتزاز تدريجيًا في الأيام التي تسبق كل خط أحمر، ثم يعود إلى طبيعته بعد الإصلاح. هذا النمط هو ما سيتعلمه النموذج.\n\n**المدرج التكراري:** توزيع الأيام التي تسبق العطل منزاح إلى اليمين، أي اهتزاز أعلى.\n\n**الرسم الصندوقي:** ضغط الزيت أقل قبل الأعطال.\n\nانتبه أيضًا: بعض القمم لا يتبعها عطل. هذه **إنذارات كاذبة** تجعل المسألة أصعب، تمامًا كما في الواقع.",
+"cells": [
+{
+"code": "cid = summary.index[0]                      # أكثر ضاغط أعطالًا\none = df[df['compressor_id'] == cid]\nfail_days = fails.loc[fails['compressor_id'] == cid, 'event_date']\n\nfig, ax = plt.subplots(figsize=(10, 4))\nax.plot(one['date'], one['vibration_mm_s'], lw=1.4, label='Vibration (mm/s)')\nax.plot(one['date'], one['vib_mean_3d'], lw=2.2, label='3-day mean')\nfor d in fail_days:\n    ax.axvline(d, color='#C0392B', ls='--', lw=1.2)\nax.axhline(7.1, color='#C9A227', lw=1, label='Alarm 7.1')\nax.set_title(f'Compressor {cid}: vibration before failures (red lines)')\nax.set_ylabel('mm/s'); ax.legend(loc='upper left')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-1.webp"
+}
+]
+},
+{
+"code": "fig, axes = plt.subplots(1, 2, figsize=(11, 4))\naxes[0].hist(df.loc[df.fail_7d == 0, 'vibration_mm_s'], bins=40, alpha=.7, label='No failure in 7 days')\naxes[0].hist(df.loc[df.fail_7d == 1, 'vibration_mm_s'], bins=40, alpha=.7, label='Failure within 7 days')\naxes[0].set_title('Vibration distribution'); axes[0].set_xlabel('mm/s'); axes[0].legend()\n\naxes[1].boxplot([df.loc[df.fail_7d == 0, 'oil_pressure_bar'], df.loc[df.fail_7d == 1, 'oil_pressure_bar']])\naxes[1].set_xticks([1, 2], ['Normal', 'Before failure'])\naxes[1].set_title('Oil pressure (bar)')\nplt.tight_layout(); plt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-2.webp"
+}
+]
+}
+]
+},
+{
+"n": 12,
+"title": "الرسوم البيانية (2): الأعطال والصيف",
+"intro": "هل تزيد الأعطال في الصيف؟ نجمع الأعطال شهريًا ونرسمها مع متوسط حرارة الجو على محورين، ونرسم ساعات التوقف لكل نوع عطل.",
+"outro": "الاتجاه العام واضح: الأعطال تزيد مع الحرارة، من 6 أعطال في شباط إلى 18 في حزيران. أيار استثناء (7 أعطال)، وهذا طبيعي في البيانات الحقيقية: الحرارة عامل مؤثر، وليست السبب الوحيد.\n\nلذلك تصبح **جدولة الصيانة قبل حزيران** توصية عملية واضحة.\n\nورسم ساعات التوقف يحدد أي نوع عطل يستحق الاستثمار في الوقاية أولًا.",
+"cells": [
+{
+"code": "monthly_fail = fails.groupby(fails['event_date'].dt.to_period('M')).size()\nmonthly_temp = daily.groupby(daily['date'].dt.to_period('M'))['ambient_temp_c'].mean()\nmonths = [str(p) for p in monthly_temp.index]\n\nfig, ax1 = plt.subplots(figsize=(9, 4))\nax1.bar(months, monthly_fail.reindex(monthly_temp.index, fill_value=0).values, color='#2F6DB5', label='Failures')\nax1.set_ylabel('Failures')\nax2 = ax1.twinx()\nax2.plot(months, monthly_temp.values, color='#C0392B', marker='o', lw=2, label='Ambient temp')\nax2.set_ylabel('Ambient °C'); ax2.grid(False)\nax1.set_title('Monthly failures vs ambient temperature')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-3.webp"
+}
+]
+},
+{
+"code": "dt = f.groupby('failure_mode')['downtime_hours'].sum().sort_values()\nfig, ax = plt.subplots(figsize=(8, 3.6))\nax.barh(dt.index, dt.values, color=['#94A3B8', '#2F6DB5', '#14B8A6', '#C0392B'])\nax.set_title('Total downtime hours by failure mode'); ax.set_xlabel('Hours')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-4.webp"
+}
+]
+}
+]
+},
+{
+"n": 13,
+"title": "الارتباط بين المتغيرات (Correlation)",
+"intro": "**معامل الارتباط** رقم بين −1 و+1 يقيس قوة العلاقة الخطية بين عمودين:\n- **قريب من +1:** يزيدان معًا.\n- **قريب من −1:** إذا زاد أحدهما نقص الآخر.\n- **قريب من 0:** لا علاقة خطية.\n\nنحسب مصفوفة الارتباط بـ `corr()` ونرسمها خريطة حرارية، ثم نرتب الميزات حسب ارتباطها بالهدف.",
+"outro": "**أقوى الإشارات:** الاهتزاز (0.54) ومتوسطه لثلاثة أيام (0.47)، ثم **انخفاض ضغط الزيت** (−0.41، فالإشارة السالبة تعني أنه ينخفض قبل الأعطال)، ثم حرارة التصريف (0.39).\n\nلاحظ أن الأيام منذ آخر صيانة ارتباطها قريب من الصفر (−0.02)، ومع ذلك ستستخدمها شجرة القرار في الخطوة 17. السبب أن علاقتها بالعطل **ليست خطية**، والارتباط لا يرى إلا العلاقات الخطية.\n\n**تنبيه مهم:** الارتباط لا يعني السببية، ولا يرى العلاقات غير الخطية. لذلك لا نكتفي به، ونجرب نماذج تعلم آلة.",
+"cells": [
+{
+"code": "features = ['vibration_mm_s', 'vib_mean_3d', 'vib_change_3d', 'discharge_temp_c', 'dtemp_change_3d',\n            'oil_temp_c', 'oil_pressure_bar', 'oil_press_mean_3d', 'motor_current_a', 'pressure_ratio',\n            'ambient_temp_c', 'age_years', 'days_since_service']\ncorr = df[features + ['fail_7d']].corr().round(2)\n\nfig, ax = plt.subplots(figsize=(10, 8))\nim = ax.imshow(corr, cmap='RdBu_r', vmin=-1, vmax=1)\nax.set_xticks(range(len(corr)), corr.columns, rotation=60, ha='right')\nax.set_yticks(range(len(corr)), corr.columns)\nfor i in range(len(corr)):\n    for j in range(len(corr)):\n        ax.text(j, i, f'{corr.iloc[i, j]:.1f}', ha='center', va='center', fontsize=7)\nax.grid(False); fig.colorbar(im, shrink=.8)\nax.set_title('Correlation matrix')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-5.webp"
+}
+]
+},
+{
+"code": "print('الارتباط بالهدف fail_7d (من الأقوى):')\nprint(corr['fail_7d'].drop('fail_7d').sort_values(key=abs, ascending=False).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "الارتباط بالهدف fail_7d (من الأقوى):\nvibration_mm_s        0.54\nvib_mean_3d           0.47\noil_pressure_bar     -0.41\noil_press_mean_3d    -0.39\ndischarge_temp_c      0.39\nvib_change_3d         0.35\noil_temp_c            0.31\ndtemp_change_3d       0.29\nambient_temp_c        0.09\npressure_ratio       -0.07\nmotor_current_a       0.06\nage_years             0.05\ndays_since_service   -0.02"
+}
+]
+}
+]
+},
+{
+"n": 14,
+"title": "تجهيز البيانات للنماذج: تقسيم زمني",
+"intro": "في بيانات الزمن لا نخلط الأيام عشوائيًا، لأننا في الواقع **نتنبأ بالمستقبل من الماضي**.\n\nلذلك نقسّم البيانات حسب التاريخ:\n- **التدريب:** من شباط إلى حزيران.\n- **الاختبار:** تموز كاملًا، وهو شهر لم يره النموذج أثناء التدريب.\n\n`X` هي الميزات (المدخلات)، و`y` هو الهدف (الجواب).",
+"outro": "عندنا 1774 قيدًا للتدريب و357 للاختبار. نسبة الأعطال في تموز أعلى قليلًا (27.2% مقابل 21.8%)، لأنه أحر الشهور. هذا اختبار صادق: شهر مستقبلي لم يره النموذج، وبظروف أصعب.",
+"cells": [
+{
+"code": "split_date = pd.Timestamp('2025-07-01')\ntrain = df[df['date'] < split_date]\ntest = df[df['date'] >= split_date]\n\nX_train, y_train = train[features], train['fail_7d']\nX_test, y_test = test[features], test['fail_7d']\n\nprint('التدريب:', X_train.shape, '| نسبة الأعطال', round(y_train.mean() * 100, 1), '%')\nprint('الاختبار:', X_test.shape, '| نسبة الأعطال', round(y_test.mean() * 100, 1), '%')",
+"outputs": [
+{
+"t": "text",
+"v": "التدريب: (1774, 13) | نسبة الأعطال 21.8 %\nالاختبار: (357, 13) | نسبة الأعطال 27.2 %"
+}
+]
+}
+]
+},
+{
+"n": 15,
+"title": "تدريب ثلاث خوارزميات بسيطة",
+"intro": "نجرب ثلاث خوارزميات معروفة، كل واحدة بفكرة مختلفة:\n1. **الانحدار اللوجستي:** يحسب احتمال العطل من مجموع موزون للميزات.\n2. **شجرة القرار:** تطرح أسئلة متتالية، مثل «هل متوسط الاهتزاز أكبر من 5؟»، وقواعدها سهلة القراءة.\n3. **أقرب الجيران (KNN):** تنظر إلى أشبه 7 حالات سابقة، وتأخذ رأي الأغلبية.\n\nالانحدار اللوجستي وKNN يتأثران باختلاف مقاييس الأعمدة، كالأمبير بالمئات والاهتزاز بالآحاد، فنوحّد المقاييس بـ `StandardScaler` داخل `Pipeline`.\n\nالخيار `class_weight='balanced'` يعطي حالات العطل القليلة وزنًا أكبر أثناء التعلم.",
+"outro": "الدقة هي نسبة التنبؤات الصحيحة من الكل. الأرقام متقاربة وتبدو جيدة.\n\nلكن تذكّر: لو قال نموذج «لا عطل» **دائمًا** لحصل على دقة نحو 73% في تموز دون أن يتنبأ بعطل واحد! لذلك نحتاج **مصفوفة الالتباس** لنعرف أين يصيب النموذج وأين يخطئ.",
+"cells": [
+{
+"code": "from sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.tree import DecisionTreeClassifier\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.metrics import accuracy_score\n\nmodels = {\n    'Logistic Regression': make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight='balanced')),\n    'Decision Tree': DecisionTreeClassifier(max_depth=4, min_samples_leaf=20, class_weight='balanced', random_state=0),\n    'KNN (k=7)': make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=7)),\n}\npreds = {}\nfor name, model in models.items():\n    model.fit(X_train, y_train)\n    preds[name] = model.predict(X_test)\n    print(f'{name:20} الدقة (Accuracy) = {accuracy_score(y_test, preds[name]) * 100:.1f}%')",
+"outputs": [
+{
+"t": "text",
+"v": "Logistic Regression  الدقة (Accuracy) = 89.4%\nDecision Tree        الدقة (Accuracy) = 81.8%\nKNN (k=7)            الدقة (Accuracy) = 90.2%"
+}
+]
+}
+]
+},
+{
+"n": 16,
+"title": "تقييم النماذج بمصفوفة الالتباس",
+"intro": "**مصفوفة الالتباس** جدول 2×2 يقارن الحقيقة بالتنبؤ:\n- **عطل حقيقي تنبأنا به (TP):** هذا هو المطلوب.\n- **عطل حقيقي فاتنا (FN):** الأخطر، لأن الضاغط سيتعطل فجأة.\n- **إنذار كاذب (FP):** نرسل فريق صيانة بلا داعٍ، وهو خطأ مكلف لكنه أخف.\n- **لا عطل وتنبأنا بلا عطل (TN):** صحيح.\n\nومنها مقياسان أهم من الدقة هنا:\n- **الاستدعاء (Recall):** كم عطلًا اكتشفنا من كل الأعطال الحقيقية.\n- **الضبط (Precision):** كم من إنذاراتنا كان صادقًا.",
+"outro": "اقرأ الجدول من عمود **FN (missed)**: هو عدد الأيام التي كان الضاغط فيها قريبًا من عطل ولم ينبّهنا النموذج.\n- **KNN** أعلى دقة (90.2%) وإنذاراته الكاذبة قليلة جدًا (5)، لكنه **فوّت 30** يومًا سبقت أعطالًا.\n- **الانحدار اللوجستي** اكتشف أكثر الأعطال: الاستدعاء 83.5%، وفوّت 16 فقط، مقابل 22 إنذارًا كاذبًا.\n- **شجرة القرار** الأضعف هنا: الاستدعاء 61.9%.\n\nإذن الأعلى دقة ليس بالضرورة الأنفع. **الاختيار قرار إداري:** في الضواغط، العطل المفاجئ أغلى بكثير من زيارة صيانة إضافية، لذلك نفضّل الاستدعاء العالي.",
+"cells": [
+{
+"code": "from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, recall_score, precision_score\n\nfig, axes = plt.subplots(1, 3, figsize=(14, 4.2))\nfor ax, (name, p) in zip(axes, preds.items()):\n    cm = confusion_matrix(y_test, p)\n    ConfusionMatrixDisplay(cm, display_labels=['No failure', 'Failure']).plot(ax=ax, cmap='Blues', colorbar=False)\n    ax.set_title(name); ax.grid(False)\nplt.tight_layout(); plt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-6.webp"
+}
+]
+},
+{
+"code": "rows = []\nfor name, p in preds.items():\n    tn, fp, fn, tp = confusion_matrix(y_test, p).ravel()\n    rows.append({'model': name, 'accuracy_%': round(accuracy_score(y_test, p) * 100, 1),\n                 'recall_%': round(recall_score(y_test, p) * 100, 1),\n                 'precision_%': round(precision_score(y_test, p) * 100, 1),\n                 'TP': tp, 'FN (missed)': fn, 'FP (false alarm)': fp, 'TN': tn})\nresults = pd.DataFrame(rows).set_index('model')\nprint(results.to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "                     accuracy_%  recall_%  precision_%  TP  FN (missed)  FP (false alarm)   TN\nmodel                                                                                         \nLogistic Regression        89.4      83.5         78.6  81           16                22  238\nDecision Tree              81.8      61.9         68.2  60           37                28  232\nKNN (k=7)                  90.2      69.1         93.1  67           30                 5  255"
+}
+]
+}
+]
+},
+{
+"n": 17,
+"title": "مقارنة النماذج وقراءة قواعد شجرة القرار",
+"intro": "نرسم المقاييس الثلاثة للنماذج جنبًا إلى جنب، ثم نطبع **قواعد شجرة القرار** نفسها. ميزة الشجرة أن مهندس الصيانة يستطيع قراءة منطقها والتحقق منه.",
+"outro": "القواعد المطبوعة تُقرأ كأسئلة متتالية من الأعلى إلى الأسفل، وتنتهي بالقرار `class: 1` (عطل) أو `class: 0`.\n\nقائمة الأهمية تؤكد ما رأيناه في الارتباط: **الاهتزاز** هو المفتاح بفارق كبير (0.68)، ثم حرارة التصريف ومتوسط ضغط الزيت.\n\nولاحظ في القواعد أن الشجرة تقرر «لا عطل» عندما تكون **الصيانة حديثة** (أقل من 8 أيام) حتى لو ارتفع الاهتزاز، وهذا منطقي هندسيًا. وهي العلاقة غير الخطية التي لم يرها معامل الارتباط.",
+"cells": [
+{
+"code": "ax = results[['accuracy_%', 'recall_%', 'precision_%']].plot(kind='bar', figsize=(9, 4), rot=0,\n                                                              color=['#94A3B8', '#C0392B', '#2F6DB5'])\nax.set_ylim(0, 100); ax.set_ylabel('%'); ax.set_title('Model comparison on July (unseen month)')\nfor c in ax.containers:\n    ax.bar_label(c, fmt='%.0f', fontsize=8)\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/compressors-7.webp"
+}
+]
+},
+{
+"code": "from sklearn.tree import export_text\nprint(export_text(models['Decision Tree'], feature_names=features, decimals=2))",
+"outputs": [
+{
+"t": "text",
+"v": "|--- vibration_mm_s <= 3.41\n|   |--- discharge_temp_c <= 135.95\n|   |   |--- oil_press_mean_3d <= 3.05\n|   |   |   |--- class: 1\n|   |   |--- oil_press_mean_3d >  3.05\n|   |   |   |--- vib_change_3d <= 1.00\n|   |   |   |   |--- class: 0\n|   |   |   |--- vib_change_3d >  1.00\n|   |   |   |   |--- class: 1\n|   |--- discharge_temp_c >  135.95\n|   |   |--- days_since_service <= 10.50\n|   |   |   |--- class: 0\n|   |   |--- days_since_service >  10.50\n|   |   |   |--- class: 1\n|--- vibration_mm_s >  3.41\n|   |--- days_since_service <= 7.50\n|   |   |--- ambient_temp_c <= 27.20\n|   |   |   |--- class: 1\n|   |   |--- ambient_temp_c >  27.20\n|   |   |   |--- class: 0\n|   |--- days_since_service >  7.50\n|   |   |--- vib_change_3d <= 3.00\n|   |   |   |--- vib_mean_3d <= 3.43\n|   |   |   |   |--- class: 1\n|   |   |   |--- vib_mean_3d >  3.43\n|   |   |   |   |--- class: 1\n|   |   |--- vib_change_3d >  3.00\n|   |   |   |--- vib_mean_3d <= 4.13\n|   |   |   |   |--- class: 1\n|   |   |   |--- vib_mean_3d >  4.13\n|   |   |   |   |--- class: 1"
+}
+]
+},
+{
+"code": "importance = pd.Series(models['Decision Tree'].feature_importances_, index=features).sort_values(ascending=False)\nprint('أهم الميزات عند شجرة القرار:')\nprint(importance[importance > 0].round(3).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "أهم الميزات عند شجرة القرار:\nvibration_mm_s        0.676\ndischarge_temp_c      0.118\noil_press_mean_3d     0.075\nvib_change_3d         0.053\ndays_since_service    0.039\nambient_temp_c        0.022\nvib_mean_3d           0.015"
+}
+]
+}
+]
+},
+{
+"n": 18,
+"title": "النظام في العمل: قائمة أولويات الصيانة",
+"intro": "الآن نستخدم النموذج كما يُستخدم في المصنع: كل صباح نأخذ آخر قراءة لكل ضاغط، ونحسب **احتمال العطل خلال 7 أيام**، ونرتب الضواغط من الأخطر إلى الأقل خطرًا.\n\nنستخدم الانحدار اللوجستي لأنه يعطي احتمالًا واضحًا بين 0 و100% عبر `predict_proba`.",
+"outro": "هذه هي **ثمرة المشروع**: جدول يومي يخبر مدير الصيانة بأي ضاغط يبدأ. في آخر يوم من البيانات يتصدر **C-10** القائمة: اهتزازه مرتفع (4.4)، وضغط زيته منخفض (2.06)، فيوصي النظام بصيانة عاجلة.\n\nاحتمال قريب من 100% لا يعني اليقين، بل يعني أن قراءاته تشبه بقوة القراءات التي سبقت الأعطال في التدريب.\n\nودالة `predict_risk` تسمح بتجربة أي قراءة جديدة. يمكنك تغيير الأرقام في الدفتر لترى كيف يتغير الاحتمال.",
+"cells": [
+{
+"code": "best = models['Logistic Regression']\nlatest = df.sort_values('date').groupby('compressor_id').tail(1).copy()\nlatest['risk_%'] = (best.predict_proba(latest[features])[:, 1] * 100).round(1)\nlatest['action'] = np.select([latest['risk_%'] >= 70, latest['risk_%'] >= 40],\n                             ['صيانة عاجلة خلال 48 ساعة', 'فحص ومراقبة يومية'], 'تشغيل عادي')\nboard = latest.sort_values('risk_%', ascending=False)[['compressor_id', 'unit', 'vibration_mm_s', 'vib_mean_3d', 'oil_pressure_bar', 'risk_%', 'action']]\nprint('قائمة أولويات الصيانة بتاريخ', latest['date'].max().date())\nprint(board.to_string(index=False))",
+"outputs": [
+{
+"t": "text",
+"v": "قائمة أولويات الصيانة بتاريخ 2025-07-30\ncompressor_id   unit  vibration_mm_s  vib_mean_3d  oil_pressure_bar  risk_%                   action\n         C-10 Unit-4            4.42     4.236667              2.06   100.0 صيانة عاجلة خلال 48 ساعة\n         C-12 Unit-4            1.81     1.670000              3.34    49.7        فحص ومراقبة يومية\n         C-02 Unit-1            2.06     2.520000              3.17    48.7        فحص ومراقبة يومية\n         C-07 Unit-3            2.39     2.510000              3.17    28.7               تشغيل عادي\n         C-05 Unit-2            2.72     2.306667              3.54    21.1               تشغيل عادي\n         C-03 Unit-1            1.77     2.523333              3.46    14.9               تشغيل عادي\n         C-01 Unit-1            3.13     2.873333              3.16    10.2               تشغيل عادي\n         C-06 Unit-2            1.80     1.550000              3.36     8.8               تشغيل عادي\n         C-08 Unit-3            2.15     2.490000              3.32     7.4               تشغيل عادي\n         C-04 Unit-2            2.82     3.110000              3.16     6.3               تشغيل عادي\n         C-11 Unit-4            2.80     2.346667              3.42     3.0               تشغيل عادي\n         C-09 Unit-3            1.16     1.660000              3.39     2.4               تشغيل عادي"
+}
+]
+},
+{
+"code": "# تجربة: قراءة جديدة يدخلها المهندس يدويًا\ndef predict_risk(reading: dict) -> float:\n    row = pd.DataFrame([reading])[features]\n    return round(best.predict_proba(row)[0, 1] * 100, 1)\n\nnew = dict(vibration_mm_s=3.9, vib_mean_3d=3.6, vib_change_3d=0.9, discharge_temp_c=132, dtemp_change_3d=3,\n           oil_temp_c=58, oil_pressure_bar=3.05, oil_press_mean_3d=3.1, motor_current_a=380, pressure_ratio=2.75,\n           ambient_temp_c=41, age_years=12, days_since_service=40)\nprint('احتمال العطل خلال 7 أيام لهذه القراءة:', predict_risk(new), '%')",
+"outputs": [
+{
+"t": "text",
+"v": "احتمال العطل خلال 7 أيام لهذه القراءة: 84.2 %"
+}
+]
+}
+]
+},
+{
+"n": 19,
+"title": "الخلاصة والتوصيات",
+"intro": "مررنا بدورة علم البيانات كاملة على مسألة صناعية حقيقية:\n\n| المرحلة | ما فعلناه |\n| --- | --- |\n| القراءة | ثلاث أوراق Excel بأمر واحد |\n| التنظيف | توحيد النصوص، والأنواع، والقيم المستحيلة، والمكرر |\n| القيم المفقودة | القيمة السابقة للضاغط نفسه، ثم الوسيط لكل ضاغط |\n| الربط | `merge` و`merge_asof` بين الجداول |\n| الهدف | عطل خلال 7 أيام |\n| الميزات | متوسطات وتغيّرات متحركة |\n| التحليل والتصور | `groupby` و`pivot_table` و6 رسوم |\n| النماذج | انحدار لوجستي، وشجرة قرار، وKNN |\n| التقييم | الدقة، ومصفوفة الالتباس، والاستدعاء، والضبط |",
+"outro": "**توصيات للإدارة من هذا التحليل:**\n1. **راقبوا متوسط الاهتزاز لثلاثة أيام،** لا القراءة اليومية وحدها، وتحركوا عند ارتفاعه المتواصل.\n2. **انخفاض ضغط الزيت إشارة مبكرة مهمة.** افحصوا التزييت فور ظهوره.\n3. **جدولوا الصيانة الوقائية قبل الصيف** للضواغط الأقدم والأكثر أعطالًا.\n4. **شغّلوا قائمة الأولويات يوميًا،** وراجعوا النموذج كل شهر ببيانات جديدة.\n\n**تمارين للمتدرب:**\n- غيّر عدد الجيران في KNN إلى 3 ثم 15. ماذا يحدث للاستدعاء؟\n- اجعل أقصى عمق لشجرة القرار 6. هل يتحسن الأداء على تموز أم يسوء؟\n- احذف ميزة `vib_mean_3d` وأعد التدريب. كم تخسر من الاستدعاء؟\n\n**تنبيه:** البيانات تدريبية مُحاكاة لشركة مُتخيَّلة. في مصنع حقيقي يُبنى النموذج على بيانات المصنع نفسه، ويُراجع مع مهندسي الصيانة قبل اعتماده.",
+"cells": [
+{
+"code": "print('ملخص الأداء على شهر تموز:')\nprint(results[['accuracy_%', 'recall_%', 'precision_%']].to_string())\nprint('\\nأخطر 3 ضواغط اليوم:', ', '.join(board['compressor_id'].head(3)))",
+"outputs": [
+{
+"t": "text",
+"v": "ملخص الأداء على شهر تموز:\n                     accuracy_%  recall_%  precision_%\nmodel                                                 \nLogistic Regression        89.4      83.5         78.6\nDecision Tree              81.8      61.9         68.2\nKNN (k=7)                  90.2      69.1         93.1\n\nأخطر 3 ضواغط اليوم: C-10, C-12, C-02"
+}
+]
+}
+]
+}
+]
+}

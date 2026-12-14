@@ -1,5 +1,5 @@
-import { el, fillChrome } from './common.js?v=20261214a';
-import { quizEndpoint, quizCall } from './quizapi.js?v=20261214a';
+import { el, fillChrome } from './common.js?v=20261214b';
+import { quizEndpoint, quizCall } from './quizapi.js?v=20261214b';
 
 // صفحة تقييمات المشاركين: ملخص التقييمات من 10، وآراء المشاركين، واستمارة التقييم
 const $ = (id) => document.getElementById(id);
