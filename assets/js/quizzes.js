@@ -1,5 +1,5 @@
-import { el, icon, safeUrl, fillChrome, toast } from './common.js?v=20261214b';
-import { quizEndpoint, quizCall, dayName } from './quizapi.js?v=20261214b';
+import { el, icon, safeUrl, fillChrome, toast } from './common.js?v=20261214c';
+import { quizEndpoint, quizCall, dayName } from './quizapi.js?v=20261214c';
 
 // صفحة الاختبارات: قائمة الاختبارات، ونافذة الأسئلة، والنتيجة
 const $ = (id) => document.getElementById(id);

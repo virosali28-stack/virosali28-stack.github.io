@@ -1,4 +1,4 @@
-import { el, icon, safeUrl, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager } from './common.js?v=20261214b';
+import { el, icon, safeUrl, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager } from './common.js?v=20261214c';
 
 // صفحة «كيف تتعلم الآلة»: المواضيع الرئيسية، وكل موضوع يُفتح وحده
 const $ = (id) => document.getElementById(id);

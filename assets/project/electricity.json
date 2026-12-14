@@ -1,0 +1,461 @@
+{
+"id": "electricity",
+"title": "هل سيدفع المشترك فاتورة الكهرباء في موعدها؟",
+"files": {
+"data": "electricity_bills.xlsx",
+"notebook": "electricity_bills.ipynb",
+"py": "electricity_bills.py"
+},
+"stages": [
+{
+"n": 1,
+"title": "فهم البيانات",
+"desc": "نقرأ ملف Excel ونتعرف على ما فيه."
+},
+{
+"n": 2,
+"title": "معالجة البيانات",
+"desc": "ننظف البيانات ونجهزها: المكرر، والنصوص، والأنواع، والمفقود، والربط."
+},
+{
+"n": 3,
+"title": "تحليل البيانات",
+"desc": "نسأل البيانات أسئلة ونجيب بالأرقام."
+},
+{
+"n": 4,
+"title": "تصور البيانات",
+"desc": "نحوّل الأرقام إلى رسوم تُفهم بنظرة."
+},
+{
+"n": 5,
+"title": "النماذج والتقييم",
+"desc": "ندرّب ثلاث خوارزميات ونقيس دقتها بمصفوفة الالتباس."
+}
+],
+"steps": [
+{
+"n": 1,
+"stage": 1,
+"title": "تجهيز الأدوات وقراءة ملف Excel",
+"intro": "**المشكلة:** شركة توزيع كهرباء تريد أن تعرف مبكرًا **أيّ المشتركين سيتأخر في دفع فاتورته**، فترسل له رسالة تذكير قبل الموعد.\n\nنبدأ باستيراد ثلاث مكتبات:\n- **pandas** للجداول، وهي مثل Excel داخل بايثون.\n- **numpy** للحسابات.\n- **matplotlib** للرسوم.\n\nثم نقرأ ورقتي الملف: **subscribers** (المشتركون) و**bills** (الفواتير).",
+"outro": "الأمر `shape` يعطي (عدد الصفوف، عدد الأعمدة). عندنا **400 مشترك** و**1216 فاتورة**.\n\nلكل مشترك 3 فواتير (أيار وحزيران وتموز)، أي 1200 فاتورة، فلماذا 1216؟ سنكتشف السبب في المرحلة الثانية.",
+"cells": [
+{
+"code": "import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\nfrom pathlib import Path\n\n# يقرأ الملف من المجلد نفسه، أو من الموقع إذا شغّلت الدفتر في Google Colab\nURL = 'https://virosali28-stack.github.io/projects/electricity/electricity_bills.xlsx'\npath = 'electricity_bills.xlsx' if Path('electricity_bills.xlsx').exists() else URL\n\nsubs = pd.read_excel(path, sheet_name='subscribers')\nbills = pd.read_excel(path, sheet_name='bills')\nprint('المشتركون:', subs.shape)\nprint('الفواتير:', bills.shape)",
+"outputs": [
+{
+"t": "text",
+"v": "المشتركون: (400, 6)\nالفواتير: (1216, 6)"
+}
+]
+}
+]
+},
+{
+"n": 2,
+"stage": 1,
+"title": "النظرة الأولى على البيانات",
+"intro": "قبل أن نعمل على أي جدول ننظر إليه، كما تتصفح ملف Excel قبل أن تعدّل فيه:\n- `head()` يعرض أول 5 صفوف.\n- `info()` يعرض نوع كل عمود وعدد القيم الموجودة فيه.\n- `describe()` يعطي ملخصًا رقميًا: المتوسط، وأصغر قيمة، وأكبر قيمة.\n- `value_counts()` يعدّ تكرار كل قيمة.",
+"outro": "لاحظنا أربع مشكلات تحتاج معالجة:\n1. **عمود قيمة الفاتورة** `bill_amount_iqd` نوعه نصي (object) لا رقمي، لأن بعض المبالغ مكتوبة بفاصلة، مثل `45,250`.\n2. **أعمدة فيها قيم ناقصة:** عدد القيم في `consumption_kwh` و`paid_late` أقل من عدد الصفوف.\n3. **أسماء المناطق مكتوبة بطرق مختلفة:** `karrada` و`KARRADA` و`Karada`، والحاسوب يعدّها مناطق مختلفة.\n4. **عدد الفواتير أكثر من المتوقع:** هذا يعني غالبًا وجود صفوف مكررة.",
+"cells": [
+{
+"code": "print(subs.head().to_string())\nprint()\nprint(bills.head().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "  subscriber_id     area subscription_type payment_method  years_subscribed  past_late_count\n0        S-0001    Shaab       Residential           Cash              14.0                2\n1        S-0002  Mansour       Residential      Collector              11.0                3\n2        S-0003  Mansour        Commercial      Collector               2.0                2\n3        S-0004     Dora       Residential           Cash              13.0                0\n4        S-0005     Dora        Commercial         Online              25.0                4\n\n   bill_id subscriber_id issue_date  consumption_kwh bill_amount_iqd paid_late\n0  B-00001        S-0001 2025-05-01            698.0           21000        No\n1  B-00013        S-0005 2025-05-01           1190.0           65500       Yes\n2  B-00034        S-0012 2025-05-01           1440.0           43250        No\n3  B-00040        S-0014 2025-05-01            672.0           20250       Yes\n4  B-00055        S-0019 2025-05-01           1070.0           32000        No"
+}
+]
+},
+{
+"code": "bills.info()",
+"outputs": [
+{
+"t": "text",
+"v": "<class 'pandas.DataFrame'>\nRangeIndex: 1216 entries, 0 to 1215\nData columns (total 6 columns):\n #   Column           Non-Null Count  Dtype         \n---  ------           --------------  -----         \n 0   bill_id          1216 non-null   str           \n 1   subscriber_id    1216 non-null   str           \n 2   issue_date       1216 non-null   datetime64[us]\n 3   consumption_kwh  1181 non-null   float64       \n 4   bill_amount_iqd  1216 non-null   object        \n 5   paid_late        1208 non-null   str           \ndtypes: datetime64[us](1), float64(1), object(1), str(3)\nmemory usage: 57.1+ KB"
+}
+]
+},
+{
+"code": "print(subs.describe().round(1).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "       years_subscribed  past_late_count\ncount             393.0            400.0\nmean               13.5              1.9\nstd                 7.0              1.8\nmin                 1.0              0.0\n25%                 8.0              1.0\n50%                14.0              1.0\n75%                19.0              3.0\nmax                25.0             10.0"
+}
+]
+},
+{
+"code": "print(subs['area'].value_counts().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "area\nBayaa          60\nDora           55\nShaab          52\nMansour        51\nZayouna        45\nAdhamiya       42\nKadhimiya      37\nKarrada        32\ndora            4\nBAYAA           3\nbayaa           2\nDORA            2\nkarrada         2\nKARRADA         1\nmansour         1\n Dora           1\nSHAAB           1\nshaab           1\n Mansour        1\n Bayaa          1\nKadhimia        1\nKarada          1\n Adhamiya       1\n Zayouna        1\nZAYOUNA         1\n Kadhimiya      1"
+}
+]
+}
+]
+},
+{
+"n": 3,
+"stage": 2,
+"title": "حذف الصفوف المكررة",
+"intro": "الصف المكرر مثل **فاتورة طُبعت مرتين**: يجب أن نحذف النسخة الزائدة، وإلا حسبنا المشترك مرتين.\n\n- `duplicated()` يحدد الصفوف المكررة.\n- `drop_duplicates()` يحذفها ويُبقي نسخة واحدة.",
+"outro": "حذفنا **16 فاتورة مكررة**، فأصبح العدد **1200**: 400 مشترك × 3 أشهر، كما توقعنا.",
+"cells": [
+{
+"code": "print('عدد الفواتير المكررة:', bills.duplicated().sum())\nbills = bills.drop_duplicates()\nprint('عدد الفواتير بعد الحذف:', len(bills))",
+"outputs": [
+{
+"t": "text",
+"v": "عدد الفواتير المكررة: 16\nعدد الفواتير بعد الحذف: 1200"
+}
+]
+}
+]
+},
+{
+"n": 4,
+"stage": 2,
+"title": "توحيد كتابة النصوص",
+"intro": "نريد أن تُكتب كل منطقة بطريقة واحدة. نستخدم ثلاثة أوامر نصية متتالية:\n- `str.strip()` يحذف المسافات الزائدة في البداية والنهاية.\n- `str.title()` يجعل أول حرف كبيرًا والباقي صغيرًا: `KARRADA` تصبح `Karrada`.\n- `replace()` يصحح الأخطاء الإملائية: `Karada` تصبح `Karrada`.",
+"outro": "عدنا إلى **8 مناطق** فقط، وهو العدد الصحيح. الأمر `nunique()` يعدّ القيم المختلفة في العمود.",
+"cells": [
+{
+"code": "print('قبل التوحيد:', subs['area'].nunique(), 'كتابة مختلفة')\n\nsubs['area'] = subs['area'].str.strip().str.title()\nsubs['area'] = subs['area'].replace({'Karada': 'Karrada', 'Kadhimia': 'Kadhimiya', 'Adhamia': 'Adhamiya'})\n\nprint('بعد التوحيد:', subs['area'].nunique(), 'مناطق')\nprint(subs['area'].value_counts().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "قبل التوحيد: 26 كتابة مختلفة\nبعد التوحيد: 8 مناطق\narea\nBayaa        66\nDora         62\nShaab        54\nMansour      53\nZayouna      47\nAdhamiya     43\nKadhimiya    39\nKarrada      36"
+}
+]
+}
+]
+},
+{
+"n": 5,
+"stage": 2,
+"title": "تصحيح أنواع البيانات",
+"intro": "لا يمكن جمع مبالغ مكتوبة نصًا. نصحح الأنواع بثلاثة أوامر:\n- `str.replace(',', '')` يحذف الفاصلة: `45,250` تصبح `45250`.\n- `pd.to_numeric()` يحوّل النص إلى رقم.\n- `pd.to_datetime()` يحوّل النص إلى تاريخ.\n- `astype('category')` يخبر pandas أن العمود فئات محدودة، فيوفّر الذاكرة.",
+"outro": "أصبحت قيمة الفاتورة رقمًا، فنستطيع الآن أن نحسب المتوسط والمجموع ونرسم.",
+"cells": [
+{
+"code": "print('النوع قبل:', bills['bill_amount_iqd'].dtype)\nbills['bill_amount_iqd'] = pd.to_numeric(bills['bill_amount_iqd'].astype(str).str.replace(',', ''))\nprint('النوع بعد:', bills['bill_amount_iqd'].dtype)",
+"outputs": [
+{
+"t": "text",
+"v": "النوع قبل: object\nالنوع بعد: int64"
+}
+]
+},
+{
+"code": "bills['issue_date'] = pd.to_datetime(bills['issue_date'])\nsubs['subscription_type'] = subs['subscription_type'].astype('category')\nprint(bills.dtypes.to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "bill_id                       str\nsubscriber_id                 str\nissue_date         datetime64[us]\nconsumption_kwh           float64\nbill_amount_iqd             int64\npaid_late                     str"
+}
+]
+}
+]
+},
+{
+"n": 6,
+"stage": 2,
+"title": "القيم المستحيلة والقيم المفقودة",
+"intro": "**القيمة المستحيلة:** استهلاك سالب لا معنى له، فهو خطأ إدخال. نحوّله إلى «مفقود» بالأمر `mask`، ثم نعالجه مع بقية المفقود.\n\n**القيم المفقودة** نعالجها حسب نوع العمود:\n| العمود | المشكلة | الحل |\n| --- | --- | --- |\n| الاستهلاك | رقم ناقص | `fillna` بالوسيط لكل نوع اشتراك |\n| طريقة الدفع | نص ناقص | `fillna` بأكثر قيمة تكرارًا (`mode`) |\n| سنوات الاشتراك | رقم ناقص | `fillna` بالوسيط |\n| تأخر أم لا | هذا هو الجواب نفسه | `dropna`، لأننا لا نخترع الجواب |",
+"outro": "عوّضنا طريقة الدفع بأكثرها تكرارًا، وسنوات الاشتراك بالوسيط. والوسيط هو القيمة التي في المنتصف بعد الترتيب، ولا يتأثر بالأرقام الشاذة كما يتأثر المتوسط.\n\nبقي استهلاك الكهرباء المفقود، وسنعوّضه في الخطوة التالية بعد الربط، لأننا نحتاج **نوع الاشتراك** الموجود في الورقة الأخرى: البيت يستهلك أقل من المحل.",
+"cells": [
+{
+"code": "print('استهلاك سالب:', (bills['consumption_kwh'] < 0).sum())\nbills['consumption_kwh'] = bills['consumption_kwh'].mask(bills['consumption_kwh'] < 0)\n\nprint('\\nالقيم المفقودة في الفواتير:')\nprint(bills.isna().sum().to_string())\nprint('\\nالقيم المفقودة في المشتركين:')\nprint(subs.isna().sum().to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "استهلاك سالب: 6\n\nالقيم المفقودة في الفواتير:\nbill_id             0\nsubscriber_id       0\nissue_date          0\nconsumption_kwh    41\nbill_amount_iqd     0\npaid_late           8\n\nالقيم المفقودة في المشتركين:\nsubscriber_id        0\narea                 0\nsubscription_type    0\npayment_method       9\nyears_subscribed     7\npast_late_count      0"
+}
+]
+},
+{
+"code": "subs['payment_method'] = subs['payment_method'].fillna(subs['payment_method'].mode()[0])\nsubs['years_subscribed'] = subs['years_subscribed'].fillna(subs['years_subscribed'].median())\nbills = bills.dropna(subset=['paid_late'])\n\nprint('المفقود بعد المعالجة في المشتركين:', subs.isna().sum().sum())\nprint('عدد الفواتير بعد حذف بلا جواب:', len(bills))",
+"outputs": [
+{
+"t": "text",
+"v": "المفقود بعد المعالجة في المشتركين: 0\nعدد الفواتير بعد حذف بلا جواب: 1192"
+}
+]
+}
+]
+},
+{
+"n": 7,
+"stage": 2,
+"title": "ربط الجدولين وصنع أعمدة جديدة",
+"intro": "معلومات المشترك (المنطقة، وطريقة الدفع…) في ورقة، وفواتيره في ورقة أخرى. نربطهما بعمود **رقم المشترك** بالأمر `merge`، وهو مثل `VLOOKUP` في Excel.\n\nثم نصنع أعمدة جديدة مفيدة:\n- `map` يحوّل Yes/No إلى 1/0، لأن النماذج تفهم الأرقام.\n- `dt.month` يستخرج الشهر من التاريخ.\n- `np.where` يصنع عمود «فاتورة عالية» إذا تجاوزت 60 ألف دينار.\n- `pd.cut` يقسم الاستهلاك إلى ثلاث فئات: منخفض، ومتوسط، ومرتفع.",
+"outro": "أصبح عندنا **جدول واحد نظيف** فيه 1192 فاتورة، ولكل فاتورة كل معلومات صاحبها، وأعمدة جديدة جاهزة للتحليل.\n\nانتهت مرحلة المعالجة. وهي في المشاريع الحقيقية تأخذ أكثر من نصف الوقت.",
+"cells": [
+{
+"code": "df = bills.merge(subs, on='subscriber_id', how='left', validate='many_to_one')\nprint('الجدول المدمج:', df.shape)\n\n# تعويض الاستهلاك المفقود بالوسيط لكل نوع اشتراك\ndf['consumption_kwh'] = df['consumption_kwh'].fillna(\n    df.groupby('subscription_type', observed=True)['consumption_kwh'].transform('median'))\nprint('المفقود الآن:', df.isna().sum().sum())",
+"outputs": [
+{
+"t": "text",
+"v": "الجدول المدمج: (1192, 11)\nالمفقود الآن: 0"
+}
+]
+},
+{
+"code": "df['late'] = df['paid_late'].map({'Yes': 1, 'No': 0})\ndf['month'] = df['issue_date'].dt.month\ndf['high_bill'] = np.where(df['bill_amount_iqd'] > 60000, 1, 0)\ndf['usage_level'] = pd.cut(df['consumption_kwh'], bins=[0, 800, 2000, 10000], labels=['Low', 'Medium', 'High'])\ndf = df.sort_values(['subscriber_id', 'month']).reset_index(drop=True)\n\nprint(df[['subscriber_id', 'area', 'payment_method', 'bill_amount_iqd', 'high_bill', 'usage_level', 'late']].head(6).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "  subscriber_id     area payment_method  bill_amount_iqd  high_bill usage_level  late\n0        S-0001    Shaab           Cash            21000          0         Low     0\n1        S-0001    Shaab           Cash            21500          0         Low     0\n2        S-0001    Shaab           Cash            66000          1      Medium     0\n3        S-0002  Mansour      Collector            39750          0      Medium     0\n4        S-0002  Mansour      Collector            24750          0      Medium     0\n5        S-0002  Mansour      Collector            62000          1        High     0"
+}
+]
+}
+]
+},
+{
+"n": 8,
+"stage": 3,
+"title": "أسئلة بالأرقام: من يتأخر أكثر؟",
+"intro": "الآن نسأل البيانات. نستخدم `groupby`: نقسّم الفواتير إلى مجموعات، ثم نحسب لكل مجموعة نسبة التأخير.\n\nمتوسط عمود `late` هو نسبة المتأخرين، لأن قيمه 0 و1 فقط.",
+"outro": "**ثلاث نتائج واضحة:**\n1. **طريقة الدفع تصنع فرقًا كبيرًا:** الدفع النقدي يتأخر في 41% من الفواتير، والدفع الإلكتروني في 14% فقط.\n2. **نوع الاشتراك لا يصنع فرقًا يُذكر:** التجاري 32% والمنزلي 30%.\n3. **التأخير السابق أقوى العوامل:** في جدول `crosstab` من لم يتأخر سابقًا تأخر في 28 فاتورة من 263، أي نحو 11%. أما من تأخر 5 مرات فأكثر، فتأخر في 92 من 110، أي 84%. **العادة القديمة تتكرر.**\n\nالأمر `clip(upper=5)` جمع من تأخروا 5 مرات أو أكثر في صف واحد، حتى يبقى الجدول قصيرًا.",
+"cells": [
+{
+"code": "print('نسبة التأخير العامة:', round(df['late'].mean() * 100, 1), '%')",
+"outputs": [
+{
+"t": "text",
+"v": "نسبة التأخير العامة: 30.6 %"
+}
+]
+},
+{
+"code": "print('نسبة التأخير حسب طريقة الدفع (%):')\nprint((df.groupby('payment_method')['late'].mean() * 100).round(1).sort_values(ascending=False).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "نسبة التأخير حسب طريقة الدفع (%):\npayment_method\nCash         41.3\nCollector    24.2\nOnline       13.8"
+}
+]
+},
+{
+"code": "print('نسبة التأخير حسب نوع الاشتراك (%):')\nprint((df.groupby('subscription_type', observed=True)['late'].mean() * 100).round(1).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "نسبة التأخير حسب نوع الاشتراك (%):\nsubscription_type\nCommercial     32.0\nResidential    30.2"
+}
+]
+},
+{
+"code": "print('عدد الفواتير حسب التأخير السابق والتأخير الحالي:')\nprint(pd.crosstab(df['past_late_count'].clip(upper=5), df['paid_late']).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "عدد الفواتير حسب التأخير السابق والتأخير الحالي:\npaid_late         No  Yes\npast_late_count          \n0                235   28\n1                280   57\n2                193   74\n3                 72   62\n4                 29   52\n5                 18   92"
+}
+]
+}
+]
+},
+{
+"n": 9,
+"stage": 3,
+"title": "الجدول المحوري وإحصاءات numpy",
+"intro": "**الجدول المحوري** (`pivot_table`) يعرض رقمًا لكل تقاطع بين صف وعمود، مثل الجداول المحورية في Excel. هنا: نسبة التأخير لكل منطقة حسب نوع الاشتراك.\n\nثم نستخدم أوامر **numpy** على قيم الفواتير: المتوسط، والوسيط، والانحراف المعياري، والمئين.",
+"outro": "**المنطقة لها أثر:** بعض المناطق نسبة تأخيرها أعلى بوضوح من غيرها.\n\n**المتوسط أكبر من الوسيط:** السبب أن فواتير المحلات التجارية الكبيرة ترفع المتوسط. لذلك يصف الوسيط «الفاتورة المعتادة» أفضل من المتوسط.",
+"cells": [
+{
+"code": "pivot = df.pivot_table(index='area', columns='subscription_type', values='late', aggfunc='mean', observed=True)\nprint((pivot * 100).round(0).sort_values('Residential', ascending=False).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "subscription_type  Commercial  Residential\narea                                      \nBayaa                    24.0         40.0\nAdhamiya                 19.0         38.0\nKadhimiya                45.0         34.0\nShaab                    41.0         32.0\nDora                     41.0         28.0\nKarrada                  38.0         25.0\nZayouna                  23.0         25.0\nMansour                  28.0         20.0"
+}
+]
+},
+{
+"code": "amounts = df['bill_amount_iqd'].to_numpy()\nprint('المتوسط:', round(np.mean(amounts)), 'دينار')\nprint('الوسيط:', round(np.median(amounts)), 'دينار')\nprint('الانحراف المعياري:', round(np.std(amounts)))\nprint('90% من الفواتير أقل من:', round(np.percentile(amounts, 90)), 'دينار')\nprint('أكبر فاتورة:', np.max(amounts), '| أصغر فاتورة:', np.min(amounts))",
+"outputs": [
+{
+"t": "text",
+"v": "المتوسط: 71481 دينار\nالوسيط: 42750 دينار\nالانحراف المعياري: 72097\n90% من الفواتير أقل من: 195700 دينار\nأكبر فاتورة: 392000 | أصغر فاتورة: 10250"
+}
+]
+}
+]
+},
+{
+"n": 10,
+"stage": 3,
+"title": "الارتباط: ما الذي يرتبط بالتأخير؟",
+"intro": "**معامل الارتباط** رقم بين −1 و+1:\n- **موجب:** الشيئان يزيدان معًا.\n- **سالب:** إذا زاد أحدهما نقص الآخر.\n- **قريب من صفر:** لا علاقة واضحة بينهما.\n\nنحسبه بالأمر `corr()` بين الأعمدة الرقمية وعمود التأخير.",
+"outro": "**أقوى علاقة هي التأخير السابق (0.48):** من تأخر قبل ذلك يتأخر غالبًا مرة أخرى.\n\n**سنوات الاشتراك ارتباطها سالب (−0.18):** المشترك القديم أكثر التزامًا.\n\n**قيمة الفاتورة علاقتها ضعيفة (0.08):** على عكس ما قد نتوقع، الفاتورة الكبيرة وحدها لا تعني تأخيرًا.\n\n**تنبيه:** الارتباط يبيّن العلاقة، لكنه **لا يثبت السبب**.",
+"cells": [
+{
+"code": "numeric = ['past_late_count', 'bill_amount_iqd', 'consumption_kwh', 'years_subscribed', 'high_bill', 'month', 'late']\ncorr = df[numeric].corr().round(2)\nprint('الارتباط بالتأخير:')\nprint(corr['late'].drop('late').sort_values(ascending=False).to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "الارتباط بالتأخير:\npast_late_count     0.48\nbill_amount_iqd     0.08\nconsumption_kwh     0.08\nmonth               0.03\nhigh_bill           0.02\nyears_subscribed   -0.18"
+}
+]
+}
+]
+},
+{
+"n": 11,
+"stage": 4,
+"title": "رسوم المقارنة: الأعمدة والدائري",
+"intro": "**الرسم الأعمدي** يقارن بين فئات، و**الرسم الدائري** يبيّن نسبة كل جزء من الكل.\n\nنرسم بـ `plt.bar` و`plt.pie`. نصوص الرسوم بالإنجليزية حتى تظهر سليمة على كل الحواسيب.",
+"outro": "**الرسم الأعمدي** يجعل الفرق بين طرق الدفع واضحًا من أول نظرة، فالدفع النقدي أعلاها تأخيرًا.\n\n**الرسم الدائري** يبيّن أن نحو **ثلث الفواتير** تُدفع متأخرة، وهي نسبة كبيرة تستحق أن تهتم بها الشركة.",
+"cells": [
+{
+"code": "rate = (df.groupby('payment_method')['late'].mean() * 100).sort_values()\nplt.figure(figsize=(7, 4))\nplt.bar(rate.index, rate.values, color=['#14B8A6', '#2F6DB5', '#C0392B'])\nplt.title('Late payment rate by payment method (%)')\nplt.ylabel('% late')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/electricity-1.webp"
+}
+]
+},
+{
+"code": "counts = df['paid_late'].value_counts()\nplt.figure(figsize=(5, 5))\nplt.pie(counts.values, labels=['Paid on time', 'Paid late'], autopct='%1.0f%%', colors=['#14B8A6', '#C0392B'], startangle=90)\nplt.title('Share of late bills')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/electricity-2.webp"
+}
+]
+}
+]
+},
+{
+"n": 12,
+"stage": 4,
+"title": "رسوم التوزيع والعلاقة",
+"intro": "- **المدرج التكراري** (`hist`) يبيّن كيف تتوزع قيم عمود واحد.\n- **الرسم الصندوقي** (`boxplot`) يقارن توزيعين: الخط في وسط الصندوق هو الوسيط.\n- **رسم الانتشار** (`scatter`) يبيّن العلاقة بين عمودين: كل نقطة فاتورة.\n- **الخريطة الحرارية** ترسم مصفوفة الارتباط بالألوان.",
+"outro": "- **المدرج التكراري:** أغلب الفواتير صغيرة، وقليل منها كبير جدًا، وهي فواتير المحلات.\n- **الرسم الصندوقي:** المتأخرون لهم تأخير سابق أعلى بوضوح.\n- **رسم الانتشار:** خطان منفصلان، لأن سعر الكيلوواط للتجاري أعلى من المنزلي.\n  وانتبه إلى **الخطين العموديين القصيرين** عند 1150 و3150 كيلوواط تقريبًا: هما الفواتير التي عوّضنا استهلاكها المفقود بالوسيط في المرحلة الثانية. الرسم يكشف أثر التعويض. وفي تمرين أذكى، نحسب الاستهلاك من قيمة الفاتورة نفسها: القيمة ÷ السعر.\n- **الخريطة الحرارية:** المربع الداكن بين الاستهلاك والقيمة يعني ارتباطًا قويًا جدًا بينهما، وهذا منطقي.",
+"cells": [
+{
+"code": "fig, ax = plt.subplots(1, 2, figsize=(11, 4))\nax[0].hist(df['bill_amount_iqd'] / 1000, bins=30, color='#2F6DB5')\nax[0].set_title('Bill amounts (thousand IQD)')\nax[1].boxplot([df.loc[df.late == 0, 'past_late_count'], df.loc[df.late == 1, 'past_late_count']])\nax[1].set_xticks([1, 2], ['On time', 'Late'])\nax[1].set_title('Past late count')\nplt.tight_layout()\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/electricity-3.webp"
+}
+]
+},
+{
+"code": "plt.figure(figsize=(7, 4.5))\ncolors = np.where(df['late'] == 1, '#C0392B', '#14B8A6')\nplt.scatter(df['consumption_kwh'], df['bill_amount_iqd'] / 1000, c=colors, s=10, alpha=.6)\nplt.xlabel('Consumption (kWh)'); plt.ylabel('Bill (thousand IQD)')\nplt.title('Consumption vs bill (red = late)')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/electricity-4.webp"
+}
+]
+},
+{
+"code": "plt.figure(figsize=(7, 6))\nplt.imshow(corr, cmap='RdBu_r', vmin=-1, vmax=1)\nplt.xticks(range(len(corr)), corr.columns, rotation=45, ha='right')\nplt.yticks(range(len(corr)), corr.columns)\nfor i in range(len(corr)):\n    for j in range(len(corr)):\n        plt.text(j, i, corr.iloc[i, j], ha='center', va='center', fontsize=8)\nplt.colorbar(); plt.grid(False)\nplt.title('Correlation heatmap')\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/electricity-5.webp"
+}
+]
+}
+]
+},
+{
+"n": 13,
+"stage": 5,
+"title": "تجهيز البيانات للنموذج",
+"intro": "النموذج يتعلم من أمثلة. نجهز له شيئين:\n- **X:** المدخلات، أي معلومات المشترك والفاتورة.\n- **y:** الجواب الذي نريد التنبؤ به، أي هل تأخر (1) أم لا (0).\n\nالنماذج لا تفهم النصوص، فنحوّل الأعمدة النصية، مثل طريقة الدفع، إلى أعمدة 0/1 بالأمر `pd.get_dummies`.\n\nثم نقسم البيانات بالأمر `train_test_split`:\n- **75% للتدريب:** النموذج يتعلم منها.\n- **25% للاختبار:** نمتحن النموذج على فواتير لم يرها.",
+"outro": "تحوّل عمود `payment_method` إلى عمودين: `payment_method_Collector` و`payment_method_Online`. إذا كان الاثنان صفرًا، فالدفع نقدي.\n\nالخيار `stratify=y` يحافظ على نسبة المتأخرين نفسها في المجموعتين.",
+"cells": [
+{
+"code": "from sklearn.model_selection import train_test_split\n\nfeatures = ['past_late_count', 'bill_amount_iqd', 'years_subscribed', 'month',\n            'payment_method', 'subscription_type', 'area']\nX = pd.get_dummies(df[features], drop_first=True, dtype=int)\ny = df['late']\nprint('الأعمدة بعد التحويل:', list(X.columns))\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)\nprint('\\nالتدريب:', X_train.shape, '| الاختبار:', X_test.shape)",
+"outputs": [
+{
+"t": "text",
+"v": "الأعمدة بعد التحويل: ['past_late_count', 'bill_amount_iqd', 'years_subscribed', 'month', 'payment_method_Collector', 'payment_method_Online', 'subscription_type_Residential', 'area_Bayaa', 'area_Dora', 'area_Kadhimiya', 'area_Karrada', 'area_Mansour', 'area_Shaab', 'area_Zayouna']\n\nالتدريب: (894, 14) | الاختبار: (298, 14)"
+}
+]
+}
+]
+},
+{
+"n": 14,
+"stage": 5,
+"title": "تدريب ثلاث خوارزميات وحساب الدقة",
+"intro": "نجرب ثلاث خوارزميات بسيطة:\n1. **الانحدار اللوجستي:** يحسب احتمال التأخير من الأعمدة كلها معًا.\n2. **شجرة القرار:** تسأل أسئلة متتالية، مثل: «هل تأخر سابقًا أكثر من مرتين؟».\n3. **أقرب الجيران (KNN):** يبحث عن أشبه 7 فواتير بالفاتورة الجديدة، ويأخذ رأي أغلبها.\n\nلكل نموذج أمران فقط: `fit` للتعلم، و`predict` للتنبؤ.\n\n**الدقة (Accuracy)** = عدد التنبؤات الصحيحة ÷ عدد كل التنبؤات.",
+"outro": "`StandardScaler` يجعل الأعمدة بمقياس متقارب. هذا مهم للانحدار اللوجستي وKNN، لأن قيمة الفاتورة بالآلاف بينما التأخير السابق بالآحاد، فلولاه لطغت قيمة الفاتورة على كل شيء.\n\nالدقة وحدها لا تكفي. في الخطوة التالية نرى **أين** يخطئ كل نموذج.",
+"cells": [
+{
+"code": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.tree import DecisionTreeClassifier\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.metrics import accuracy_score\n\nmodels = {\n    'Logistic Regression': make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),\n    'Decision Tree': DecisionTreeClassifier(max_depth=4, random_state=42),\n    'KNN': make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=7)),\n}\npredictions = {}\nfor name, model in models.items():\n    model.fit(X_train, y_train)\n    predictions[name] = model.predict(X_test)\n    print(f'{name:20} الدقة = {accuracy_score(y_test, predictions[name]) * 100:.1f}%')",
+"outputs": [
+{
+"t": "text",
+"v": "Logistic Regression  الدقة = 81.2%\nDecision Tree        الدقة = 78.9%\nKNN                  الدقة = 75.2%"
+}
+]
+}
+]
+},
+{
+"n": 15,
+"stage": 5,
+"title": "مصفوفة الالتباس ومقارنة النماذج",
+"intro": "**مصفوفة الالتباس** جدول يقارن الحقيقة بتنبؤ النموذج:\n\n| | تنبأ: دفع في موعده | تنبأ: سيتأخر |\n| --- | --- | --- |\n| **الحقيقة: دفع في موعده** | صحيح ✓ | إنذار زائد (رسالة تذكير لا داعي لها) |\n| **الحقيقة: تأخر** | **فاتنا** ✗ | صحيح ✓ |\n\nالخطأ الأهم للشركة هو **«فاتنا»**: مشترك تأخر ولم نرسل له تذكيرًا.",
+"outro": "**كيف تقرأ المصفوفة:** الرقم في الزاوية **اليسرى السفلى** هو المتأخرون الذين فاتوا النموذج، وكلما صغر كان أفضل.\n\n**الفائز هو الانحدار اللوجستي:** دقته 81.2%، وعندما يقول «سيتأخر» يصدق في 77% من الحالات. لكنه يكتشف **55% فقط** من المتأخرين، أي أن نحو نصفهم يفوته. سنعالج ذلك في الخطوة الأخيرة.\n\n- **«اكتشاف المتأخرين»** (Recall): من بين كل من تأخر فعلًا، كم نسبة من كشفهم النموذج.\n- **«صدق الإنذار»** (Precision): من بين كل من قال النموذج إنه سيتأخر، كم نسبة من تأخر حقًا.",
+"cells": [
+{
+"code": "from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay\n\nfig, axes = plt.subplots(1, 3, figsize=(14, 4))\nfor ax, (name, p) in zip(axes, predictions.items()):\n    ConfusionMatrixDisplay(confusion_matrix(y_test, p), display_labels=['On time', 'Late']).plot(ax=ax, cmap='Blues', colorbar=False)\n    ax.set_title(name)\n    ax.grid(False)\nplt.tight_layout()\nplt.show()",
+"outputs": [
+{
+"t": "img",
+"src": "assets/img/project/electricity-6.webp"
+}
+]
+},
+{
+"code": "from sklearn.metrics import recall_score, precision_score\n\ntable = pd.DataFrame({\n    'الدقة %': [accuracy_score(y_test, p) * 100 for p in predictions.values()],\n    'اكتشاف المتأخرين %': [recall_score(y_test, p) * 100 for p in predictions.values()],\n    'صدق الإنذار %': [precision_score(y_test, p) * 100 for p in predictions.values()],\n}, index=list(predictions)).round(1)\nprint(table.to_string())",
+"outputs": [
+{
+"t": "text",
+"v": "                     الدقة %  اكتشاف المتأخرين %  صدق الإنذار %\nLogistic Regression     81.2                54.9           76.9\nDecision Tree           78.9                46.2           75.0\nKNN                     75.2                40.7           64.9"
+}
+]
+}
+]
+},
+{
+"n": 16,
+"stage": 5,
+"title": "النظام يعمل: تنبؤ لمشترك جديد والخلاصة",
+"intro": "هذه هي الفائدة العملية: نعطي النموذج بيانات مشترك، فيعطينا **احتمال تأخره**. وإذا كان الاحتمال عاليًا، ترسل الشركة رسالة تذكير.\n\nنستخدم الانحدار اللوجستي لأنه يعطي احتمالًا واضحًا بالأمر `predict_proba`.",
+"outro": "**المشترك الأول** (تأخر سابقًا 4 مرات، ويدفع نقدًا، وفاتورته عالية): احتمال تأخره مرتفع، فنرسل له تذكيرًا.\n**المشترك الثاني** (ملتزم، ويدفع إلكترونيًا): احتماله منخفض جدًا.\n\n**قائمة تموز:** بحد 40% نرسل **125 رسالة** من 399 مشتركًا، وتصل الرسائل إلى **70%** من المتأخرين في تموز.\n\n**توصيات للشركة:**\n1. **أرسلوا رسائل التذكير** للمشتركين الذين يتجاوز احتمال تأخرهم 40%، بدل إرسالها للجميع.\n\n**لماذا 40% وليس 50%؟** رسالة التذكير رخيصة، أما المشترك المتأخر الذي لم نذكّره فخسارته أكبر. لذلك نخفض الحد، فنكتشف متأخرين أكثر مقابل رسائل زائدة قليلة. **هذا قرار إداري يبنيه المحلل على الأرقام.**\n2. **شجّعوا الدفع الإلكتروني،** فهو الأقل تأخيرًا بفارق كبير.\n3. **تابعوا من لهم تأخير سابق متكرر،** فهو أقوى إشارة.\n\n**تمارين للمتدرب:**\n- غيّر `n_neighbors` في KNN إلى 3 ثم 15، وقارن الدقة.\n- اجعل `max_depth` لشجرة القرار 2 ثم 8. ماذا يحدث؟\n- جرّب الدالة `late_risk` على مشترك من اختيارك.\n\n**تنبيه:** البيانات تدريبية مُحاكاة لشركة مُتخيَّلة.",
+"cells": [
+{
+"code": "best = models['Logistic Regression']\n\ndef late_risk(subscriber: dict) -> float:\n    row = pd.get_dummies(pd.DataFrame([subscriber]), dtype=int).reindex(columns=X.columns, fill_value=0)\n    return round(best.predict_proba(row)[0, 1] * 100, 1)\n\nahmed = dict(past_late_count=4, bill_amount_iqd=85000, years_subscribed=2, month=7,\n             payment_method='Cash', subscription_type='Residential', area='Dora')\nsara = dict(past_late_count=0, bill_amount_iqd=30000, years_subscribed=15, month=7,\n            payment_method='Online', subscription_type='Residential', area='Mansour')\nprint('احتمال تأخر المشترك الأول:', late_risk(ahmed), '%')\nprint('احتمال تأخر المشترك الثاني:', late_risk(sara), '%')",
+"outputs": [
+{
+"t": "text",
+"v": "احتمال تأخر المشترك الأول: 92.5 %\nاحتمال تأخر المشترك الثاني: 0.5 %"
+}
+]
+},
+{
+"code": "july = df[df['month'] == 7].copy()\njuly['risk_%'] = (best.predict_proba(X.loc[july.index])[:, 1] * 100).round(0)\nreminders = july[july['risk_%'] >= 40].sort_values('risk_%', ascending=False)\ncaught = reminders['late'].sum() / july['late'].sum() * 100\nprint('نسبة متأخري تموز الذين وصلتهم رسالة:', round(caught), '%')\nprint('عدد المشتركين الذين نرسل لهم تذكيرًا في تموز:', len(reminders), 'من', len(july))\nprint(reminders[['subscriber_id', 'area', 'payment_method', 'past_late_count', 'risk_%']].head(8).to_string(index=False))",
+"outputs": [
+{
+"t": "text",
+"v": "نسبة متأخري تموز الذين وصلتهم رسالة: 70 %\nعدد المشتركين الذين نرسل لهم تذكيرًا في تموز: 125 من 399\nsubscriber_id      area payment_method  past_late_count  risk_%\n       S-0048   Zayouna           Cash               10    99.0\n       S-0057  Adhamiya      Collector               10    99.0\n       S-0131      Dora      Collector                8    99.0\n       S-0229   Zayouna           Cash                9    98.0\n       S-0181     Bayaa           Cash                7    97.0\n       S-0238  Adhamiya      Collector                8    96.0\n       S-0264 Kadhimiya           Cash                5    95.0\n       S-0135   Karrada           Cash                7    95.0"
+}
+]
+}
+]
+}
+]
+}

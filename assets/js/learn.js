@@ -1,7 +1,7 @@
-import { el, icon, safeUrl, loadJSON, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionToc, sectionPager } from './common.js?v=20261214b';
+import { el, icon, safeUrl, loadJSON, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionToc, sectionPager } from './common.js?v=20261214c';
 
 const mdCache = new Map();
-import { renderNotebook } from './preview.js?v=20261214b';
+import { renderNotebook } from './preview.js?v=20261214c';
 
 const $ = (id) => document.getElementById(id);
 let lessons = [];
