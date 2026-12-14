@@ -1,6 +1,6 @@
 // معاينة الملفات داخل المتصفح دون رفعها لأي خدمة خارجية:
 // Word (.docx) و Excel (.xlsx) و PowerPoint (.pptx) و Jupyter (.ipynb) و Markdown والنصوص والجداول CSV
-import { el, highlight, renderMarkdown } from './common.js?v=20261215a';
+import { el, highlight, renderMarkdown } from './common.js?v=20261215b';
 
 const dec = new TextDecoder();
 
@@ -257,3 +257,29 @@ export async function renderPreview(name, bytes) {
 }
 export const PREVIEWABLE = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'mp4', 'webm', 'mov', 'm4v', 'mp3', 'wav', 'm4a', 'ogg',
   'docx', 'xlsx', 'pptx', 'ipynb', 'md', 'py', 'csv', 'txt', 'json'];
+
+/** يقرأ أول ورقة من ملف Excel أو ملف CSV ويُرجع الصفوف مصفوفة نصوص (لإدخال البيانات في لوحة التنبؤ) */
+export async function readTable(name, bytes) {
+  const ext = name.toLowerCase().split('.').pop();
+  if (ext === 'csv') return parseCsv(dec.decode(bytes).replace(/^﻿/, '')).filter((r) => r.some((c) => String(c).trim()));
+  if (ext !== 'xlsx') throw new Error('الملف يجب أن يكون Excel بصيغة xlsx أو CSV.');
+  const zip = await unzip(bytes);
+  const wb = await zip.xml('xl/workbook.xml');
+  if (!wb) throw new Error('لم يُعثر على أوراق العمل في الملف.');
+  const rels = await relsOf(zip, 'xl/workbook.xml');
+  const ssDoc = await zip.xml('xl/sharedStrings.xml');
+  const shared = ssDoc ? byTag(ssDoc, 'si').map((si) => byTag(si, 't').map((t) => t.textContent).join('')) : [];
+  const first = byTag(wb, 'sheet')[0];
+  const doc = await zip.xml(rels.get([...first.attributes].find((a) => a.localName === 'id' && a.prefix)?.value));
+  const rows = [];
+  for (const row of byTag(doc, 'row').slice(0, 2001)) {
+    const cells = [];
+    for (const c of kids(row, 'c')) {
+      const t = c.getAttribute('t');
+      const v = kids(c, 'v')[0]?.textContent ?? byTag(c, 't').map((x) => x.textContent).join('');
+      cells[colIndex(c.getAttribute('r') || 'A1')] = t === 's' ? shared[Number(v)] : v;
+    }
+    if (cells.some((c) => c !== undefined && String(c).trim())) rows.push(Array.from(cells, (c) => c ?? ''));
+  }
+  return rows;
+}

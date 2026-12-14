@@ -1,5 +1,5 @@
-import { el, icon, toast } from './common.js?v=20261215a';
-import { quizEndpoint, quizCall, QTYPES, dayName } from './quizapi.js?v=20261215a';
+import { el, icon, toast } from './common.js?v=20261215b';
+import { quizEndpoint, quizCall, QTYPES, dayName } from './quizapi.js?v=20261215b';
 
 // تبويب «الاختبارات» في لوحة التحكم: ربط الخادم، وإنشاء الاختبارات وتعديلها، وعرض النتائج
 const KEY_STORE = 'quiz-admin-key';

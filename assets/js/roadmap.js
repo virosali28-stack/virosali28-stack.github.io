@@ -1,5 +1,5 @@
-import { encode, predict } from './predictor.js?v=20261215a';
-import { el, icon, safeUrl, loadText, loadJSON, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager, codeBlock } from './common.js?v=20261215a';
+import { encode, predict } from './predictor.js?v=20261215b';
+import { el, icon, safeUrl, loadText, loadJSON, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager, codeBlock } from './common.js?v=20261215b';
 
 // صفحة خريطة التعلم: المخطط وحده، وكل خطوة تُفتح وحدها
 const DAYS = { 1: [1, 2], 2: [3, 4, 5], 3: [6, 7, 8] };
@@ -140,6 +140,7 @@ const PRESETS = [
   { label: 'متأخر عادةً', v: { past_late_count: 5, bill_amount_iqd: 85000, years_subscribed: 3, month: 7, payment_method: 'Cash', subscription_type: 'Residential', area: 'Dora' } },
 ];
 let mdl = null;
+const rowsWord = (n) => (n === 1 ? 'صف واحد' : n === 2 ? 'صفان' : n <= 10 ? `${n} صفوف` : `${n} صفًا`);
 const fmtIQD = (n) => Number(n).toLocaleString('en-US') + ' دينار';
 
 function featureText(col, x) {
@@ -164,25 +165,82 @@ function ruleText(r) {
   return featureText(c, r.left ? 0 : 1);
 }
 
-function slider(id, label, min, max, step, val, fmt, onInput) {
-  const out = el('output', { for: id, text: fmt(val) });
-  const inp = el('input', { type: 'range', id, min: String(min), max: String(max), step: String(step) });
-  inp.value = String(val);
-  inp.addEventListener('input', () => { out.textContent = fmt(inp.value); onInput(Number(inp.value)); });
-  return { node: el('div', { class: 'db-field' }, el('div', { class: 'db-label' }, el('label', { for: id, text: label }), out), inp), set: (v) => { inp.value = String(v); out.textContent = fmt(v); } };
+// ---- التحقق من المدخلات وتوحيدها (للإدخال اليدوي وللملفات) ----
+const REV = Object.fromEntries(Object.entries(AR).map(([k, m]) => [k, Object.fromEntries(Object.entries(m).map(([en, ar]) => [ar.replace(/[ًٌٍَُِّْ]/g, ''), en]))]));
+function normCat(kind, v, allowed) {
+  const t = String(v ?? '').trim();
+  const hit = allowed.find((a) => a.toLowerCase() === t.toLowerCase());
+  if (hit) return hit;
+  const ar = REV[kind]?.[t.replace(/[ًٌٍَُِّْ]/g, '')];
+  if (ar) return ar;
+  if (kind === 'area') { const fix = { karada: 'Karrada', kadhimia: 'Kadhimiya', adhamia: 'Adhamiya' }[t.toLowerCase()]; if (fix) return fix; }
+  return null;
+}
+function validate(raw) {
+  const errs = [];
+  const num = (k, label, lo, hi) => {
+    const v = Number(String(raw[k] ?? '').replace(/[,٬\s]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    if (String(raw[k] ?? '').trim() === '' || !Number.isFinite(v)) { errs.push(`${label}: اكتب رقمًا`); return null; }
+    if (v < lo || v > hi) { errs.push(`${label}: يجب أن يكون بين ${lo.toLocaleString('en-US')} و${hi.toLocaleString('en-US')}`); return null; }
+    return v;
+  };
+  const out = {
+    past_late_count: num('past_late_count', 'التأخير السابق', 0, 10),
+    bill_amount_iqd: num('bill_amount_iqd', 'قيمة الفاتورة', 1000, 1000000),
+    years_subscribed: num('years_subscribed', 'سنوات الاشتراك', 1, 40),
+  };
+  const mRaw = String(raw.month ?? '').trim();
+  const m = Number(mRaw) || Number(REV.month?.[mRaw]);
+  if (![5, 6, 7].includes(m)) errs.push('الشهر: النموذج تدرّب على أيار (5) وحزيران (6) وتموز (7) فقط'); else out.month = m;
+  for (const [k, label] of [['payment_method', 'طريقة الدفع'], ['subscription_type', 'نوع الاشتراك'], ['area', 'المنطقة']]) {
+    const v = normCat(k, raw[k], mdl.categories[k]);
+    if (!v) errs.push(`${label}: قيمة غير معروفة «${raw[k] ?? ''}»`); else out[k] = v;
+  }
+  return { ok: !errs.length, value: out, errs };
 }
 
-function choice(name, label, options, val, onPick) {
-  const box = el('div', { class: 'db-seg', role: 'radiogroup', 'aria-label': label });
-  const inputs = options.map(([v, t]) => {
-    const id = `db-${name}-${v}`;
-    const inp = el('input', { type: 'radio', name: 'db-' + name, id, value: String(v), class: 'visually-hidden' });
-    inp.checked = String(v) === String(val);
-    inp.addEventListener('change', () => onPick(v));
-    box.append(inp, el('label', { for: id, text: t }));
-    return inp;
-  });
-  return { node: el('div', { class: 'db-field' }, el('div', { class: 'db-label' }, el('span', { text: label })), box), set: (v) => inputs.forEach((i) => { i.checked = i.value === String(v); }) };
+function resultView(state, algo) {
+  const x = encode(state, mdl.columns);
+  const r = predict(algo, x, mdl);
+  const pct = Math.round(r.prob * 100);
+  const late = r.prob >= 0.5;
+  const ring = el('div', { class: 'db-ring' + (late ? ' is-late' : '') }, el('strong', { text: pct + '%' }), el('small', { text: 'احتمال التأخير' }));
+  ring.style.setProperty('--p', String(pct));
+  const result = el('div', { class: 'db-result' }, ring, el('div', { class: 'db-verdict' },
+    el('p', { class: 'db-verdict-main' + (late ? ' is-late' : ''), text: late ? 'النتيجة: سيتأخر في الدفع غالبًا' : 'النتيجة: سيدفع في موعده غالبًا' }),
+    el('p', { class: 'muted', text: `حسب ${mdl.models[algo].name}، ودقته على بيانات الاختبار ${mdl.models[algo].metrics.accuracy}%.` }),
+    el('p', { class: 'db-action', text: r.prob >= 0.4 ? '📩 الإجراء المقترح: أرسل له رسالة تذكير قبل موعد الدفع (الاحتمال 40% فأكثر).' : '✓ الإجراء المقترح: لا حاجة إلى تذكير.' })));
+  let why;
+  if (algo === 'lr') {
+    const top = [...r.parts].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 4);
+    why = [el('h3', { text: 'لماذا؟ أكثر العوامل تأثيرًا' }), el('ul', {}, ...top.map((p) => el('li', { class: p.value > 0 ? 'up' : 'down' }, el('span', { text: featureText(p.name, x[mdl.columns.indexOf(p.name)]) }), el('small', { text: p.value > 0 ? 'يرفع احتمال التأخير' : 'يخفض احتمال التأخير' }))))];
+  } else if (algo === 'tree') {
+    why = [el('h3', { text: 'لماذا؟ الأسئلة التي طرحتها الشجرة' }), el('ol', {}, ...r.path.map((p) => el('li', { text: ruleText(p) }))), el('p', { class: 'muted', text: `في نهاية هذا الفرع تأخر ${pct}% من مشتركي التدريب.` })];
+  } else {
+    why = [el('h3', { text: 'لماذا؟ أشبه المشتركين به' }), el('p', { text: `بحثنا عن أقرب ${r.k} مشتركين يشبهونه في بيانات التدريب: تأخر منهم ${r.late}، ودفع ${r.k - r.late} في موعدهم.` }),
+      el('div', { class: 'db-dots', 'aria-hidden': 'true' }, ...Array.from({ length: r.k }, (_, i) => el('span', { class: i < r.late ? 'late' : '' })))];
+  }
+  const compare = el('table', { class: 'db-table' }, el('thead', {}, el('tr', {}, ...['الخوارزمية', 'الدقة', 'احتمال التأخير', 'النتيجة'].map((h) => el('th', { scope: 'col', text: h })))),
+    el('tbody', {}, ...ALGOS.map((a) => {
+      const p = predict(a, x, mdl).prob;
+      return el('tr', { class: a === algo ? 'is-cur' : null }, el('td', { text: mdl.models[a].name }), el('td', { text: mdl.models[a].metrics.accuracy + '%' }),
+        el('td', { text: Math.round(p * 100) + '%' }), el('td', {}, el('span', { class: 'qa-badge ' + (p >= .5 ? 'is-fail' : 'is-pass'), text: p >= .5 ? 'يتأخر' : 'في موعده' })));
+    })));
+  return { prob: r.prob, nodes: [result, el('div', { class: 'db-why' }, ...why), el('div', { class: 'db-why' }, el('h3', { text: 'رأي الخوارزميات الثلاث في المشترك نفسه' }), compare)] };
+}
+
+function perfView(algo) {
+  const mt = mdl.models[algo].metrics, cm = mt.cm;
+  return [el('h3', { text: `أداء ${mdl.models[algo].name} على ${mt.test_size} فاتورة لم يرها` }),
+    el('div', { class: 'qa-stats' },
+      el('div', {}, el('strong', { text: mt.accuracy + '%' }), el('span', { text: 'الدقة' })),
+      el('div', {}, el('strong', { text: mt.recall + '%' }), el('span', { text: 'اكتشاف المتأخرين' })),
+      el('div', {}, el('strong', { text: mt.precision + '%' }), el('span', { text: 'صدق الإنذار' }))),
+    el('table', { class: 'db-cm' }, el('caption', { text: 'مصفوفة الالتباس' }),
+      el('thead', {}, el('tr', {}, el('td'), el('th', { scope: 'col', text: 'تنبأ: في موعده' }), el('th', { scope: 'col', text: 'تنبأ: يتأخر' }))),
+      el('tbody', {},
+        el('tr', {}, el('th', { scope: 'row', text: 'الحقيقة: في موعده' }), el('td', { class: 'ok', text: String(cm.tn) }), el('td', { class: 'bad', text: String(cm.fp) })),
+        el('tr', {}, el('th', { scope: 'row', text: 'الحقيقة: تأخر' }), el('td', { class: 'bad', text: String(cm.fn) }), el('td', { class: 'ok', text: String(cm.tp) }))))];
 }
 
 async function projectDashboard(view) {
@@ -191,106 +249,169 @@ async function projectDashboard(view) {
     try { mdl = await loadJSON('assets/project/electricity-model.json'); }
     catch (e) { view.replaceChildren(el('p', { text: 'تعذّر تحميل النماذج. أعد تحميل الصفحة.' })); return; }
   }
-  const state = { ...PRESETS[1].v };
   let algo = 'lr';
-  const R = mdl.ranges;
+  let mode = 'one';
+  const history = [];
+  let batch = null;
 
-  const result = el('div', { class: 'db-result', 'aria-live': 'polite' });
-  const why = el('div', { class: 'db-why' });
-  const compare = el('div', { class: 'db-compare' });
-  const perf = el('div', { class: 'db-perf' });
+  // ----- اختيار الخوارزمية -----
   const algoBox = el('div', { class: 'db-algos', role: 'radiogroup', 'aria-label': 'اختر الخوارزمية' });
-
-  const fields = {
-    past_late_count: slider('db-late', 'عدد مرات التأخير السابقة', R.past_late_count[0], R.past_late_count[1], 1, state.past_late_count, (v) => `${v} مرات`, (v) => { state.past_late_count = v; update(); }),
-    bill_amount_iqd: slider('db-bill', 'قيمة الفاتورة', 10000, 400000, 1000, state.bill_amount_iqd, fmtIQD, (v) => { state.bill_amount_iqd = v; update(); }),
-    years_subscribed: slider('db-years', 'سنوات الاشتراك', R.years_subscribed[0], R.years_subscribed[1], 1, state.years_subscribed, (v) => `${v} سنة`, (v) => { state.years_subscribed = v; update(); }),
-    month: choice('month', 'شهر الفاتورة', R.month.map((m) => [m, AR.month[m]]), state.month, (v) => { state.month = Number(v); update(); }),
-    payment_method: choice('pay', 'طريقة الدفع', mdl.categories.payment_method.map((p) => [p, AR.payment_method[p]]), state.payment_method, (v) => { state.payment_method = v; update(); }),
-    subscription_type: choice('type', 'نوع الاشتراك', mdl.categories.subscription_type.map((t) => [t, AR.subscription_type[t]]), state.subscription_type, (v) => { state.subscription_type = v; update(); }),
-  };
-  const areaSel = el('select', { class: 'input', id: 'db-area' }, ...mdl.categories.area.map((a) => el('option', { value: a, text: AR.area[a] })));
-  areaSel.value = state.area;
-  areaSel.addEventListener('change', () => { state.area = areaSel.value; update(); });
-  const presets = el('div', { class: 'db-presets' }, el('span', { class: 'muted', text: 'أمثلة جاهزة:' }), ...PRESETS.map((p) => {
-    const b = el('button', { class: 'btn btn--small', type: 'button', text: p.label });
-    b.addEventListener('click', () => {
-      Object.assign(state, p.v);
-      for (const k of Object.keys(fields)) fields[k].set(state[k]);
-      areaSel.value = state.area; update();
-    });
-    return b;
-  }));
-
   ALGOS.forEach((a) => {
-    const m = mdl.models[a];
     const id = 'db-algo-' + a;
     const inp = el('input', { type: 'radio', name: 'db-algo', id, value: a, class: 'visually-hidden' });
     inp.checked = a === algo;
-    inp.addEventListener('change', () => { algo = a; update(); });
-    algoBox.append(inp, el('label', { for: id }, el('strong', { text: m.name }), el('span', { text: `الدقة ${m.metrics.accuracy}%` })));
+    inp.addEventListener('change', () => { algo = a; perf.replaceChildren(...perfView(algo)); if (batch) drawBatch(); });
+    algoBox.append(inp, el('label', { for: id }, el('strong', { text: mdl.models[a].name }), el('span', { text: `الدقة ${mdl.models[a].metrics.accuracy}%` })));
   });
+  const perf = el('section', { class: 'db-card' }, ...perfView(algo));
 
-  function update() {
-    const x = encode(state, mdl.columns);
-    const r = predict(algo, x, mdl);
-    const pct = Math.round(r.prob * 100);
-    const late = r.prob >= 0.5;
-    const ring = el('div', { class: 'db-ring' + (late ? ' is-late' : '') }, el('strong', { text: pct + '%' }), el('small', { text: 'احتمال التأخير' }));
-    ring.style.setProperty('--p', String(pct));
-    result.replaceChildren(ring, el('div', { class: 'db-verdict' },
-      el('p', { class: 'db-verdict-main' + (late ? ' is-late' : ''), text: late ? 'النتيجة: سيتأخر في الدفع غالبًا' : 'النتيجة: سيدفع في موعده غالبًا' }),
-      el('p', { class: 'muted', text: `حسب ${mdl.models[algo].name}، ودقته على بيانات الاختبار ${mdl.models[algo].metrics.accuracy}%.` }),
-      el('p', { class: 'db-action', text: r.prob >= 0.4 ? '📩 الإجراء المقترح: أرسل له رسالة تذكير قبل موعد الدفع (الاحتمال 40% فأكثر).' : '✓ الإجراء المقترح: لا حاجة إلى تذكير.' })));
+  // ----- 1) إدخال مشترك واحد -----
+  const f = {};
+  const numIn = (key, label, ph, hint) => {
+    f[key] = el('input', { class: 'input', id: 'in-' + key, inputmode: 'numeric', dir: 'ltr', placeholder: ph, autocomplete: 'off' });
+    return el('div', { class: 'db-field' }, el('label', { class: 'db-label', for: 'in-' + key, text: label }), f[key], hint ? el('p', { class: 'hint', text: hint }) : '');
+  };
+  const selIn = (key, label, opts) => {
+    f[key] = el('select', { class: 'input', id: 'in-' + key }, el('option', { value: '', text: 'اختر…' }), ...opts.map(([v, t]) => el('option', { value: String(v), text: t })));
+    return el('div', { class: 'db-field' }, el('label', { class: 'db-label', for: 'in-' + key, text: label }), f[key]);
+  };
+  f.name = el('input', { class: 'input', id: 'in-name', placeholder: 'مثال: محمد علي', autocomplete: 'off' });
+  const fillForm = (v) => { for (const k of Object.keys(f)) f[k].value = v[k] == null ? '' : String(v[k]); };
+  const out = el('div', { class: 'db-out-body' }, el('p', { class: 'db-empty', text: 'أدخل بيانات المشترك، ثم اضغط «تنبّأ بالنتيجة».' }));
+  const errBox = el('div', { class: 'db-errs', role: 'alert' });
+  const histBox = el('div');
+  const drawHistory = () => {
+    histBox.replaceChildren(...(history.length ? [el('div', { class: 'list-item-head' }, el('h3', { text: `سجل البيانات التي أدخلتها (${history.length})` }),
+      el('button', { class: 'btn btn--small', type: 'button', onclick: () => { history.length = 0; drawHistory(); } }, 'مسح السجل')),
+      el('div', { class: 'qa-table-wrap' }, el('table', { class: 'db-table' },
+        el('thead', {}, el('tr', {}, ...['#', 'المشترك', 'التأخير السابق', 'الفاتورة', 'الدفع', 'الخوارزمية', 'الاحتمال', 'النتيجة'].map((h) => el('th', { scope: 'col', text: h })))),
+        el('tbody', {}, ...history.map((h, i) => el('tr', {}, el('td', { text: String(history.length - i) }), el('td', { text: h.name || '—' }), el('td', { text: String(h.v.past_late_count) }),
+          el('td', { text: h.v.bill_amount_iqd.toLocaleString('en-US') }), el('td', { text: AR.payment_method[h.v.payment_method] }), el('td', { text: mdl.models[h.algo].name }),
+          el('td', { text: Math.round(h.prob * 100) + '%' }), el('td', {}, el('span', { class: 'qa-badge ' + (h.prob >= .5 ? 'is-fail' : 'is-pass'), text: h.prob >= .5 ? 'يتأخر' : 'في موعده' })))))))] : []));
+  };
+  const run = (e) => {
+    e?.preventDefault();
+    const raw = Object.fromEntries(Object.entries(f).map(([k, n]) => [k, n.value]));
+    const r = validate(raw);
+    if (!r.ok) { errBox.replaceChildren(el('strong', { text: 'صحّح هذه البيانات أولًا:' }), el('ul', {}, ...r.errs.map((t) => el('li', { text: t })))); return; }
+    errBox.replaceChildren();
+    const view1 = resultView(r.value, algo);
+    out.replaceChildren(el('p', { class: 'db-fed', text: `البيانات التي أدخلتها${raw.name ? ' للمشترك «' + raw.name + '»' : ''}:` }),
+      el('p', { class: 'db-fed-v', text: `تأخر سابقًا ${r.value.past_late_count} مرات · فاتورة ${fmtIQD(r.value.bill_amount_iqd)} · ${r.value.years_subscribed} سنة اشتراك · ${AR.month[r.value.month]} · ${AR.payment_method[r.value.payment_method]} · ${AR.subscription_type[r.value.subscription_type]} · ${AR.area[r.value.area]}` }),
+      ...view1.nodes);
+    history.unshift({ name: raw.name.trim(), v: r.value, algo, prob: view1.prob });
+    drawHistory();
+    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  const form = el('form', { class: 'db-form', novalidate: true },
+    el('div', { class: 'db-field' }, el('label', { class: 'db-label', for: 'in-name', text: 'اسم المشترك (اختياري)' }), f.name),
+    el('div', { class: 'grid-2' },
+      numIn('past_late_count', 'عدد مرات التأخير السابقة', 'من 0 إلى 10'),
+      numIn('bill_amount_iqd', 'قيمة الفاتورة (دينار)', 'مثال: 45000'),
+      numIn('years_subscribed', 'سنوات الاشتراك', 'مثال: 8'),
+      selIn('month', 'شهر الفاتورة', mdl.ranges.month.map((m) => [m, AR.month[m]])),
+      selIn('payment_method', 'طريقة الدفع', mdl.categories.payment_method.map((p) => [p, AR.payment_method[p]])),
+      selIn('subscription_type', 'نوع الاشتراك', mdl.categories.subscription_type.map((t) => [t, AR.subscription_type[t]]))),
+    selIn('area', 'المنطقة', mdl.categories.area.map((a) => [a, AR.area[a]])),
+    errBox,
+    el('div', { class: 'row' }, el('button', { class: 'btn btn--primary', type: 'submit' }, '🎯 تنبّأ بالنتيجة'),
+      el('button', { class: 'btn', type: 'button', onclick: () => { fillForm({}); errBox.replaceChildren(); } }, 'تفريغ الحقول')));
+  form.addEventListener('submit', run);
+  const presets = el('div', { class: 'db-presets' }, el('span', { class: 'muted', text: 'لا تعرف ماذا تكتب؟ املأ الحقول بمثال:' }), ...PRESETS.map((p) =>
+    el('button', { class: 'btn btn--small', type: 'button', onclick: () => { fillForm({ name: p.label, ...p.v }); errBox.replaceChildren(); } }, p.label)));
+  const onePane = el('div', { class: 'db-grid' },
+    el('section', { class: 'db-card db-inputs' }, el('h2', { text: 'أدخل بيانات المشترك' }), presets, form),
+    el('section', { class: 'db-card db-out' }, el('h2', { text: 'النتيجة' }), out));
 
-    let reasons;
-    if (algo === 'lr') {
-      const top = [...r.parts].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 4);
-      reasons = el('ul', {}, ...top.map((p) => el('li', { class: p.value > 0 ? 'up' : 'down' }, el('span', { text: featureText(p.name, x[mdl.columns.indexOf(p.name)]) }), el('small', { text: p.value > 0 ? 'يرفع احتمال التأخير' : 'يخفض احتمال التأخير' }))));
-      why.replaceChildren(el('h3', { text: 'لماذا؟ أكثر العوامل تأثيرًا' }), reasons);
-    } else if (algo === 'tree') {
-      why.replaceChildren(el('h3', { text: 'لماذا؟ الأسئلة التي طرحتها الشجرة' }), el('ol', {}, ...r.path.map((p) => el('li', { text: ruleText(p) }))),
-        el('p', { class: 'muted', text: `في نهاية هذا الفرع تأخر ${pct}% من مشتركي التدريب.` }));
-    } else {
-      why.replaceChildren(el('h3', { text: 'لماذا؟ أشبه المشتركين به' }), el('p', { text: `بحثنا عن أقرب ${r.k} مشتركين يشبهونه في بيانات التدريب: تأخر منهم ${r.late}، ودفع ${r.k - r.late} في موعدهم.` }),
-        el('div', { class: 'db-dots', 'aria-hidden': 'true' }, ...Array.from({ length: r.k }, (_, i) => el('span', { class: i < r.late ? 'late' : '' }))));
-    }
-
-    compare.replaceChildren(el('h3', { text: 'رأي الخوارزميات الثلاث في المشترك نفسه' }),
-      el('table', { class: 'db-table' }, el('thead', {}, el('tr', {}, ...['الخوارزمية', 'الدقة', 'احتمال التأخير', 'النتيجة'].map((h) => el('th', { scope: 'col', text: h })))),
-        el('tbody', {}, ...ALGOS.map((a) => {
-          const p = predict(a, x, mdl).prob;
-          return el('tr', { class: a === algo ? 'is-cur' : null }, el('td', { text: mdl.models[a].name }), el('td', { text: mdl.models[a].metrics.accuracy + '%' }),
-            el('td', { text: Math.round(p * 100) + '%' }), el('td', {}, el('span', { class: 'qa-badge ' + (p >= .5 ? 'is-fail' : 'is-pass'), text: p >= .5 ? 'يتأخر' : 'في موعده' })));
-        }))));
-
-    const mt = mdl.models[algo].metrics, cm = mt.cm;
-    perf.replaceChildren(el('h3', { text: `أداء ${mdl.models[algo].name} على ${mt.test_size} فاتورة لم يرها` }),
+  // ----- 2) إدخال ملف بعدة مشتركين -----
+  const fileIn = el('input', { type: 'file', id: 'db-file', accept: '.xlsx,.csv', class: 'visually-hidden' });
+  const fileStatus = el('p', { class: 'status-line', role: 'status', 'aria-live': 'polite' });
+  const batchOut = el('div');
+  const drawBatch = () => {
+    const rows = batch.rows.map((r) => (r.ok ? { ...r, prob: predict(algo, encode(r.value, mdl.columns), mdl).prob } : r));
+    const good = rows.filter((r) => r.ok);
+    const late = good.filter((r) => r.prob >= .5).length;
+    const remind = good.filter((r) => r.prob >= .4).length;
+    const dl = el('button', { class: 'btn btn--small', type: 'button' }, icon('download'), 'تحميل النتائج (CSV)');
+    dl.addEventListener('click', () => {
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const head = ['name', 'past_late_count', 'bill_amount_iqd', 'years_subscribed', 'month', 'payment_method', 'subscription_type', 'area', 'algorithm', 'late_probability_%', 'prediction', 'reminder', 'errors'];
+      const lines = rows.map((r) => [r.raw.name, r.raw.past_late_count, r.raw.bill_amount_iqd, r.raw.years_subscribed, r.raw.month, r.raw.payment_method, r.raw.subscription_type, r.raw.area,
+        mdl.models[algo].name, r.ok ? Math.round(r.prob * 100) : '', r.ok ? (r.prob >= .5 ? 'يتأخر' : 'في موعده') : '', r.ok ? (r.prob >= .4 ? 'نعم' : 'لا') : '', r.errs.join(' | ')].map(esc).join(','));
+      const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = el('a', { href: URL.createObjectURL(blob), download: 'نتائج التنبؤ.csv' }); document.body.append(a); a.click(); a.remove();
+    });
+    batchOut.replaceChildren(
       el('div', { class: 'qa-stats' },
-        el('div', {}, el('strong', { text: mt.accuracy + '%' }), el('span', { text: 'الدقة' })),
-        el('div', {}, el('strong', { text: mt.recall + '%' }), el('span', { text: 'اكتشاف المتأخرين' })),
-        el('div', {}, el('strong', { text: mt.precision + '%' }), el('span', { text: 'صدق الإنذار' }))),
-      el('table', { class: 'db-cm' }, el('caption', { text: 'مصفوفة الالتباس' }),
-        el('thead', {}, el('tr', {}, el('td'), el('th', { scope: 'col', text: 'تنبأ: في موعده' }), el('th', { scope: 'col', text: 'تنبأ: يتأخر' }))),
-        el('tbody', {},
-          el('tr', {}, el('th', { scope: 'row', text: 'الحقيقة: في موعده' }), el('td', { class: 'ok', text: String(cm.tn) }), el('td', { class: 'bad', text: String(cm.fp) })),
-          el('tr', {}, el('th', { scope: 'row', text: 'الحقيقة: تأخر' }), el('td', { class: 'bad', text: String(cm.fn) }), el('td', { class: 'ok', text: String(cm.tp) })))));
-  }
+        el('div', {}, el('strong', { text: String(good.length) }), el('span', { text: 'مشترك قُرئت بياناته' })),
+        el('div', {}, el('strong', { text: String(late) }), el('span', { text: 'يُتوقع أن يتأخر' })),
+        el('div', {}, el('strong', { text: String(remind) }), el('span', { text: 'نرسل لهم تذكيرًا (40% فأكثر)' }))),
+      rows.length - good.length ? el('p', { class: 'status-line', 'data-state': 'error', text: `${rowsWord(rows.length - good.length)} فيها أخطاء ولم يُتنبأ بها. انظر عمود «ملاحظات».` }) : '',
+      el('div', { class: 'row' }, dl),
+      el('div', { class: 'qa-table-wrap' }, el('table', { class: 'db-table' },
+        el('thead', {}, el('tr', {}, ...['#', 'المشترك', 'التأخير السابق', 'الفاتورة', 'الدفع', 'المنطقة', 'الاحتمال', 'النتيجة', 'ملاحظات'].map((h) => el('th', { scope: 'col', text: h })))),
+        el('tbody', {}, ...rows.map((r, i) => el('tr', { class: r.ok ? null : 'is-err' }, el('td', { text: String(i + 1) }), el('td', { text: r.raw.name || '—' }),
+          el('td', { text: r.ok ? String(r.value.past_late_count) : String(r.raw.past_late_count ?? '') }),
+          el('td', { text: r.ok ? r.value.bill_amount_iqd.toLocaleString('en-US') : String(r.raw.bill_amount_iqd ?? '') }),
+          el('td', { text: r.ok ? AR.payment_method[r.value.payment_method] : String(r.raw.payment_method ?? '') }),
+          el('td', { text: r.ok ? AR.area[r.value.area] : String(r.raw.area ?? '') }),
+          el('td', { text: r.ok ? Math.round(r.prob * 100) + '%' : '—' }),
+          el('td', {}, r.ok ? el('span', { class: 'qa-badge ' + (r.prob >= .5 ? 'is-fail' : 'is-pass'), text: r.prob >= .5 ? 'يتأخر' : 'في موعده' }) : ''),
+          el('td', { class: 'db-err-cell', text: r.errs.join('، ') })))))));
+  };
+  fileIn.addEventListener('change', async () => {
+    const file = fileIn.files[0];
+    if (!file) return;
+    fileStatus.textContent = 'جارٍ قراءة الملف…'; fileStatus.dataset.state = '';
+    try {
+      const { readTable } = await import('./preview.js?v=20261215b');
+      const table = await readTable(file.name, new Uint8Array(await file.arrayBuffer()));
+      if (table.length < 2) throw new Error('الملف فارغ أو ليس فيه إلا صف العناوين.');
+      const head = table[0].map((h) => String(h).trim().toLowerCase());
+      const need = ['past_late_count', 'bill_amount_iqd', 'years_subscribed', 'month', 'payment_method', 'subscription_type', 'area'];
+      const miss = need.filter((n) => !head.includes(n));
+      if (miss.length) throw new Error('أعمدة ناقصة في الملف: ' + miss.join('، ') + '. استخدم النموذج الجاهز.');
+      const rows = table.slice(1, 1001).map((cells) => {
+        const raw = Object.fromEntries(head.map((h, j) => [h, cells[j]]));
+        raw.name = String(raw.name ?? '').trim();
+        const v = validate(raw);
+        return { raw, ok: v.ok, value: v.value, errs: v.errs };
+      });
+      batch = { rows };
+      fileStatus.textContent = `قُرئ الملف «${file.name}»: ${rowsWord(rows.length)}.`; fileStatus.dataset.state = 'ok';
+      drawBatch();
+    } catch (e) { fileStatus.textContent = e.message; fileStatus.dataset.state = 'error'; }
+    fileIn.value = '';
+  });
+  const filePane = el('section', { class: 'db-card' },
+    el('h2', { text: 'أدخل ملفًا فيه عدة مشتركين' }),
+    el('ol', { class: 'db-steps' },
+      el('li', {}, 'حمّل النموذج الجاهز: ', el('a', { href: safeUrl(PROJ.dir + 'prediction_template.xlsx'), download: 'prediction_template.xlsx', text: 'ملف Excel' }), ' أو ', el('a', { href: safeUrl(PROJ.dir + 'prediction_template.csv'), download: 'prediction_template.csv', text: 'ملف CSV' }), '.'),
+      el('li', { text: 'افتحه في Excel، وأضف المشتركين الذين تريدهم في الورقة الأولى (صف لكل مشترك)، ثم احفظه.' }),
+      el('li', { text: 'ارفعه هنا، فيتنبأ النظام لكل مشترك ويعرض النتائج في جدول.' })),
+    el('label', { class: 'db-drop', for: 'db-file' }, el('span', { class: 'db-drop-ic', 'aria-hidden': 'true', text: '📂' }), el('strong', { text: 'اختر ملف Excel أو CSV' }), el('small', { text: 'يُقرأ الملف داخل متصفحك فقط، ولا يُرسل إلى أي مكان.' })),
+    fileIn, fileStatus, batchOut);
+
+  // ----- التبويبات -----
+  const tabOne = el('button', { class: 'db-tab', type: 'button', role: 'tab', 'aria-selected': 'true', text: '✍️ مشترك واحد' });
+  const tabFile = el('button', { class: 'db-tab', type: 'button', role: 'tab', 'aria-selected': 'false', text: '📂 ملف بعدة مشتركين' });
+  const setMode = (m) => {
+    mode = m;
+    tabOne.setAttribute('aria-selected', String(m === 'one')); tabFile.setAttribute('aria-selected', String(m === 'file'));
+    onePane.hidden = m !== 'one'; histBox.hidden = m !== 'one'; filePane.hidden = m !== 'file';
+  };
+  tabOne.addEventListener('click', () => setMode('one'));
+  tabFile.addEventListener('click', () => setMode('file'));
 
   view.replaceChildren(
     el('p', { class: 'part-crumb' }, el('a', { href: '#map', text: 'المخطط' }), el('a', { href: '#project', text: 'المشروع التطبيقي' }), el('span', { text: 'لوحة التنبؤ' })),
-    el('header', { class: 'proj-head' }, el('h1', { text: 'لوحة التنبؤ: هل سيتأخر المشترك؟' }),
-      el('p', { class: 'summary', text: 'غيّر بيانات المشترك واختر الخوارزمية، فتظهر النتيجة فورًا. النماذج هي نفسها التي دربناها في المرحلة الخامسة، وتعمل هنا داخل المتصفح.' })),
-    presets,
-    el('div', { class: 'db-grid' },
-      el('section', { class: 'db-card db-inputs', 'aria-label': 'بيانات المشترك' }, el('h2', { text: '1. بيانات المشترك' }),
-        fields.past_late_count.node, fields.bill_amount_iqd.node, fields.years_subscribed.node, fields.month.node, fields.payment_method.node, fields.subscription_type.node,
-        el('div', { class: 'db-field' }, el('div', { class: 'db-label' }, el('label', { for: 'db-area', text: 'المنطقة' })), areaSel)),
-      el('section', { class: 'db-card db-out', 'aria-label': 'النتيجة' }, el('h2', { text: '2. اختر الخوارزمية' }), algoBox,
-        el('h2', { text: '3. النتيجة' }), result, why)),
-    el('div', { class: 'db-grid db-grid--even' }, el('section', { class: 'db-card' }, compare), el('section', { class: 'db-card' }, perf)),
-    el('p', { class: 'hint', text: 'ملاحظة: البيانات تدريبية مُحاكاة، والنتيجة توضيح لطريقة عمل النماذج لا حكم على أشخاص حقيقيين.' }));
-  update();
+    el('header', { class: 'proj-head' }, el('h1', { text: 'لوحة التنبؤ: غذِّ النظام ببيانات واحصل على النتيجة' }),
+      el('p', { class: 'summary', text: 'أدخل بيانات مشترك بيدك، أو ارفع ملفًا فيه عدة مشتركين، فيتنبأ النظام هل سيتأخر كل منهم في الدفع. النماذج هي نفسها التي دربناها في المرحلة الخامسة.' })),
+    el('section', { class: 'db-card db-algo-card' }, el('h2', { text: 'اختر الخوارزمية' }), algoBox),
+    el('div', { class: 'db-tabs', role: 'tablist', 'aria-label': 'طريقة إدخال البيانات' }, tabOne, tabFile),
+    onePane, histBox, filePane, perf,
+    el('p', { class: 'hint', text: 'ملاحظة: النماذج تدربت على بيانات تدريبية مُحاكاة، والنتيجة توضيح لطريقة عمل النظام لا حكم على أشخاص حقيقيين.' }));
+  setMode('one');
 }
 
 async function showProject(h) {

@@ -1,4 +1,4 @@
-import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js?v=20261215a';
+import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js?v=20261215b';
 
 function bind(key, value) {
   document.querySelectorAll(`[data-bind="${key}"]`).forEach((n) => { n.textContent = value || ''; });

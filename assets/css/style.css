@@ -1333,3 +1333,29 @@ h1, h2, h3, .tb-id strong, .hx-title { font-family: var(--font-display); }
 .db-cm th { font-size: .88rem; }
 @media (max-width: 900px) { .db-grid, .db-grid--even { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .db-algos { grid-template-columns: 1fr; } .db-ring { width: 7.5rem; height: 7.5rem; } }
+/* إدخال البيانات في لوحة التنبؤ */
+.db-algo-card { margin-bottom: 1.2rem; }
+.db-algo-card h2 { margin-bottom: .8rem; }
+.db-tabs { display: flex; gap: .5rem; margin: 0 0 1rem; flex-wrap: wrap; }
+.db-tab { padding: .7rem 1.3rem; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); font: 700 1rem var(--font-body); cursor: pointer; }
+.db-tab[aria-selected="true"] { background: var(--blue-d); border-color: var(--blue-d); color: #fff; }
+.db-tab:focus-visible { outline: 3px solid #FFC83D; outline-offset: 2px; }
+.db-form .grid-2 { gap: 0 1rem; }
+.db-form .input { width: 100%; }
+.db-form .db-label { display: block; }
+.db-errs:empty { display: none; }
+.db-errs { margin: .4rem 0 1rem; padding: .8rem 1rem; border-radius: 10px; background: #FBE3E0; color: #7A2318; }
+.db-errs ul { margin: .4rem 0 0; padding-inline-start: 1.2rem; }
+.db-empty { display: grid; place-items: center; min-height: 14rem; margin: 0; text-align: center; color: var(--muted); border: 2px dashed var(--line); border-radius: 14px; padding: 1rem; }
+.db-fed { margin: 0 0 .2rem; font-weight: 700; }
+.db-fed-v { margin: 0 0 1rem; padding: .6rem .8rem; border-radius: 10px; background: color-mix(in srgb, var(--blue) 6%, var(--surface)); line-height: 1.8; font-size: .95rem; }
+.db-steps { line-height: 1.9; padding-inline-start: 1.3rem; }
+.db-drop { display: grid; place-items: center; gap: .3rem; margin: 1rem 0; padding: 1.6rem 1rem; border: 2px dashed color-mix(in srgb, var(--blue) 45%, var(--line)); border-radius: 16px; background: color-mix(in srgb, var(--blue) 4%, var(--surface)); cursor: pointer; text-align: center; }
+.db-drop:hover { background: color-mix(in srgb, var(--blue) 9%, var(--surface)); }
+#db-file:focus-visible + .db-drop, .db-drop:focus-within { outline: 3px solid #FFC83D; }
+.db-drop-ic { font-size: 2.2rem; }
+.db-drop small { color: var(--muted); }
+.db-table tr.is-err td { background: #FFF4F2; }
+.db-err-cell { color: #9B2C20; font-size: .88rem; white-space: normal !important; min-width: 12rem; }
+.db-card + .db-card, .db-grid + div, div + .db-card { margin-top: 1.2rem; }
+.qa-badge { white-space: nowrap; }
