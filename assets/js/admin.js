@@ -1,10 +1,11 @@
-import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261213c';
-import { GitHub } from './github.js?v=20261213c';
+import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261214a';
+import { GitHub } from './github.js?v=20261214a';
 import {
   deriveKey, encryptBytes, decryptBytes, encryptJson, decryptJson, toB64, fromB64,
   randomId, DEFAULT_ITERATIONS, formatSize, assertCryptoAvailable, kindOf, KIND_LABEL
-} from './vault.js?v=20261213c';
-import { buildQuizzes } from './admin-quizzes.js?v=20261213c';
+} from './vault.js?v=20261214a';
+import { buildQuizzes } from './admin-quizzes.js?v=20261214a';
+import { buildRatings } from './admin-ratings.js?v=20261214a';
 
 const $ = (id) => document.getElementById(id);
 const MB = 1024 * 1024;
@@ -114,7 +115,8 @@ const TABS = [
   { id: 'certs', label: 'الشهادات', icon: 'award', build: buildCerts },
   { id: 'lessons', label: 'الدروس', icon: 'book', build: buildLessons },
   { id: 'files', label: 'ملفات المكتبة', icon: 'lock', build: buildFiles },
-  { id: 'quizzes', label: 'الاختبارات', icon: 'edit', build: (root) => buildQuizzes(root, { S, field, status, saveProfileChanges }) }
+  { id: 'quizzes', label: 'الاختبارات', icon: 'edit', build: (root) => buildQuizzes(root, { S, field, status, saveProfileChanges }) },
+  { id: 'ratings', label: 'التقييمات', icon: 'star', build: (root) => buildRatings(root, { S, field, status }) }
 ];
 
 function buildApp() {

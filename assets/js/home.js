@@ -1,4 +1,4 @@
-import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js?v=20261213c';
+import { el, icon, safeUrl, loadJSON, setupThemeToggle, setupMenu, setYear } from './common.js?v=20261214a';
 
 function bind(key, value) {
   document.querySelectorAll(`[data-bind="${key}"]`).forEach((n) => { n.textContent = value || ''; });
@@ -99,6 +99,7 @@ function renderCats(lessons = [], p = {}) {
   if (avail.certificates) tiles.push(tile('#certificates', 'award', 'الشهادات المعتمدة', 'شهادات مهنية', 'cert'));
   if (avail.library) tiles.push(tile('#library', 'lock', 'مكتبة المتدربين', 'ملفات محمية بكلمة مرور', 'lib'));
   tiles.push(tile('quizzes.html', 'edit', 'الاختبارات', 'اختبار لكل يوم من أيام الدورة', 'nb'));
+  tiles.push(tile('ratings.html', 'star', 'تقييمات المشاركين', 'تقييم البرنامج التدريبي من 10', 'cert'));
   tiles.push(tile('#contact', 'headset', 'تواصل معي', 'الهاتف والبريد', 'svc'));
   document.getElementById('cats').replaceChildren(...tiles);
 }

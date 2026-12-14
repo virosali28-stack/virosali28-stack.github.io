@@ -46,6 +46,7 @@ const ICONS = {
   down: 'M12 5v14m-6-6 6 6 6-6',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   copy: 'M8 8h12v12H8zM4 16V4h12',
+  star: 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
   map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
@@ -125,7 +126,7 @@ export function setupMenu() {
   const btn = document.getElementById('menu-btn');
   const menu = document.getElementById('menu');
   if (!bar || !btn || !menu) return;
-  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : /roadmap\.html$/.test(location.pathname) ? 'roadmap' : /how\.html$/.test(location.pathname) ? 'how' : /quizzes\.html$/.test(location.pathname) ? 'quizzes' : 'home';
+  const page = /learn\.html$/.test(location.pathname) ? 'learn' : /library\.html$/.test(location.pathname) ? 'library' : /roadmap\.html$/.test(location.pathname) ? 'roadmap' : /how\.html$/.test(location.pathname) ? 'how' : /quizzes\.html$/.test(location.pathname) ? 'quizzes' : /ratings\.html$/.test(location.pathname) ? 'ratings' : 'home';
   menu.querySelector(`[data-nav="${page}"]`)?.setAttribute('aria-current', 'page');
   const set = (open) => {
     bar.classList.toggle('menu-open', open);

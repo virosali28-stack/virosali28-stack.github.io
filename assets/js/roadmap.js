@@ -1,4 +1,4 @@
-import { el, icon, safeUrl, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager } from './common.js?v=20261213c';
+import { el, icon, safeUrl, loadText, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager } from './common.js?v=20261214a';
 
 // صفحة خريطة التعلم: المخطط وحده، وكل خطوة تُفتح وحدها
 const DAYS = { 1: [1, 2], 2: [3, 4, 5], 3: [6, 7, 8] };

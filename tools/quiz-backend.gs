@@ -3,9 +3,21 @@
  * يعمل على Google Apps Script ويحفظ الاختبارات والنتائج في Google Sheets.
  * الإجابات الصحيحة تبقى هنا فقط، ولا تصل إلى متصفح المتدرب.
  *
- * قبل النشر: غيّر كلمة سر لوحة التحكم في السطر التالي إلى كلمة طويلة لا يعرفها أحد.
+ * قبل النشر أول مرة: غيّر كلمة سر لوحة التحكم في السطر التالي إلى كلمة طويلة لا يعرفها أحد.
+ * بعد أول تشغيل تُحفظ الكلمة داخل المشروع، فإذا استبدلت الكود مستقبلًا بنسخة جديدة
+ * يمكنك ترك هذا السطر كما هو، وتبقى كلمتك القديمة تعمل.
  */
 const ADMIN_KEY = 'ضع-هنا-كلمة-سر-طويلة';
+const KEY_PLACEHOLDER = 'ضع-هنا-كلمة-سر-طويلة';
+
+function adminKey_() {
+  const props = PropertiesService.getScriptProperties();
+  if (ADMIN_KEY !== KEY_PLACEHOLDER && ADMIN_KEY.length >= 8) {
+    if (props.getProperty('ADMIN_KEY') !== ADMIN_KEY) props.setProperty('ADMIN_KEY', ADMIN_KEY);
+    return ADMIN_KEY;
+  }
+  return props.getProperty('ADMIN_KEY') || '';
+}
 
 const QUIZ_SHEET = 'الاختبارات';
 const RESULT_SHEET = 'النتائج';
@@ -32,9 +44,12 @@ function route_(req) {
   if (a === 'list') return { ok: true, quizzes: listPublic_() };
   if (a === 'get') return getPublic_(req.id);
   if (a === 'submit') return submit_(req);
+  if (a === 'ratingInfo') return ratingInfo_(req.program);
+  if (a === 'ratingSubmit') return ratingSubmit_(req);
   if (a.indexOf('admin') === 0) {
-    if (ADMIN_KEY === 'ضع-هنا-كلمة-سر-طويلة' || ADMIN_KEY.length < 8) throw new Error('غيّر كلمة السر ADMIN_KEY في أعلى الكود ثم انشر نسخة جديدة.');
-    if (String(req.key || '') !== ADMIN_KEY) throw new Error('كلمة سر الاختبارات غير صحيحة.');
+    const k = adminKey_();
+    if (!k) throw new Error('غيّر كلمة السر ADMIN_KEY في أعلى الكود ثم انشر نسخة جديدة.');
+    if (String(req.key || '') !== k) throw new Error('كلمة سر لوحة الاختبارات غير صحيحة.');
     if (a === 'adminPing') return { ok: true };
     if (a === 'adminList') return { ok: true, quizzes: readQuizzes_() };
     if (a === 'adminSave') return saveQuiz_(req.quiz);
@@ -42,13 +57,42 @@ function route_(req) {
     if (a === 'adminResults') return { ok: true, results: readResults_(req.id) };
     if (a === 'adminDeleteResults') return deleteResults_(req.id);
     if (a === 'adminSeed') return seed_();
+    if (a === 'adminRatings') return { ok: true, ratings: readRatings_(), cfg: ratingCfg_() };
+    if (a === 'adminRatingCfg') return saveRatingCfg_(req.cfg);
+    if (a === 'adminRatingSet') return setRating_(req.id, !!req.approved);
+    if (a === 'adminRatingDelete') return deleteRating_(req.id);
   }
   throw new Error('طلب غير معروف.');
 }
 
 /* ================= الجداول ================= */
+// يعمل الكود سواء أُنشئ من داخل جدول أو مشروعًا مستقلًا من script.google.com:
+// في الحالة الثانية ينشئ جدولًا باسم «اختبارات الموقع - البيانات» في Google Drive ويتذكره.
+function book_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('SHEET_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const created = SpreadsheetApp.create('اختبارات الموقع - البيانات');
+  props.setProperty('SHEET_ID', created.getId());
+  return created;
+}
+
+/** شغّل هذه الدالة مرة واحدة من المحرر: تمنح الأذونات وتنشئ الجدول وتطبع رابطه */
+function setup() {
+  const ss = book_();
+  sheet_(QUIZ_SHEET, QUIZ_HEAD);
+  sheet_(RESULT_SHEET, RESULT_HEAD);
+  sheet_(RATING_SHEET, RATING_HEAD);
+  adminKey_();
+  const first = ss.getSheets()[0];
+  if (ss.getSheets().length > 3 && first.getName() !== QUIZ_SHEET && first.getLastRow() === 0) ss.deleteSheet(first);
+  Logger.log('تم تجهيز جدول الاختبارات: ' + ss.getUrl());
+}
+
 function sheet_(name, head) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book_();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
@@ -285,4 +329,103 @@ function seed_() {
   let added = 0;
   quizzes.forEach(function (q) { if (have.indexOf(q.id) < 0) { saveQuiz_(q); added++; } });
   return { ok: true, added: added };
+}
+
+/* ================= تقييمات المشاركين للبرنامج التدريبي ================= */
+const RATING_SHEET = 'التقييمات';
+const RATING_HEAD = ['الوقت', 'المعرّف', 'اسم المشارك', 'البرنامج', 'التقييم العام من 10', 'تقييم المحاور', 'الرأي', 'يوافق على النشر', 'منشور'];
+const RATING_DEFAULT = {
+  open: true, autoPublish: false,
+  programs: ['البرنامج التدريبي في الذكاء الاصطناعي'],
+  criteria: ['المحتوى العلمي', 'أسلوب المدرب', 'الأمثلة والتطبيقات العملية', 'التنظيم والوقت', 'الفائدة في العمل']
+};
+
+function ratingCfg_() {
+  let c = {};
+  try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('RATING_CFG') || '{}'); } catch (e) {}
+  return {
+    open: c.open !== false, autoPublish: !!c.autoPublish,
+    programs: (c.programs && c.programs.length ? c.programs : RATING_DEFAULT.programs).slice(0, 30),
+    criteria: (c.criteria && c.criteria.length ? c.criteria : RATING_DEFAULT.criteria).slice(0, 10)
+  };
+}
+function saveRatingCfg_(cfg) {
+  const clean = function (arr, max) { return (arr || []).map(function (x) { return String(x || '').trim().slice(0, 120); }).filter(Boolean).slice(0, max); };
+  const c = { open: cfg && cfg.open !== false, autoPublish: !!(cfg && cfg.autoPublish), programs: clean(cfg && cfg.programs, 30), criteria: clean(cfg && cfg.criteria, 10) };
+  if (!c.programs.length) throw new Error('اكتب اسم برنامج واحد على الأقل.');
+  PropertiesService.getScriptProperties().setProperty('RATING_CFG', JSON.stringify(c));
+  return { ok: true, cfg: ratingCfg_() };
+}
+
+function readRatings_() {
+  return rows_(sheet_(RATING_SHEET, RATING_HEAD)).map(function (r) {
+    let crit = {};
+    try { crit = JSON.parse(r[5] || '{}'); } catch (e) {}
+    return { time: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), id: String(r[1]), name: String(r[2]), program: String(r[3]),
+      overall: Number(r[4]) || 0, criteria: crit, comment: String(r[6] || ''), consent: r[7] === 'نعم', approved: r[8] === 'نعم' };
+  }).reverse();
+}
+
+function firstName_(n) { return String(n || '').trim().split(/\s+/)[0] || 'مشارك'; }
+
+function ratingInfo_(program) {
+  const cfg = ratingCfg_();
+  const all = readRatings_().filter(function (r) { return !program || r.program === program; });
+  const dist = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let sum = 0;
+  const csum = {}, ccnt = {};
+  all.forEach(function (r) {
+    if (r.overall >= 1 && r.overall <= 10) { dist[r.overall - 1]++; sum += r.overall; }
+    Object.keys(r.criteria).forEach(function (k) { const v = Number(r.criteria[k]); if (v >= 1 && v <= 10) { csum[k] = (csum[k] || 0) + v; ccnt[k] = (ccnt[k] || 0) + 1; } });
+  });
+  const crit = cfg.criteria.map(function (k) { return { name: k, avg: ccnt[k] ? Math.round(csum[k] / ccnt[k] * 10) / 10 : 0, count: ccnt[k] || 0 }; });
+  const reviews = all.filter(function (r) { return r.approved && r.consent && r.comment; }).slice(0, 200).map(function (r) {
+    return { name: firstName_(r.name), program: r.program, overall: r.overall, comment: r.comment, time: r.time };
+  });
+  return { ok: true, open: cfg.open, programs: cfg.programs, criteria: cfg.criteria,
+    stats: { count: all.length, avg: all.length ? Math.round(sum / all.length * 10) / 10 : 0, dist: dist, criteria: crit }, reviews: reviews };
+}
+
+function ratingSubmit_(req) {
+  const cfg = ratingCfg_();
+  if (!cfg.open) throw new Error('استمارة التقييم مغلقة حاليًا.');
+  const name = String(req.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (name.length < 3) throw new Error('اكتب اسمك الكامل.');
+  const program = String(req.program || '').trim();
+  if (cfg.programs.indexOf(program) < 0) throw new Error('اختر البرنامج التدريبي من القائمة.');
+  const overall = Math.round(Number(req.overall));
+  if (!(overall >= 1 && overall <= 10)) throw new Error('اختر تقييمك العام من 1 إلى 10.');
+  const crit = {};
+  cfg.criteria.forEach(function (k) {
+    const v = Math.round(Number(req.criteria && req.criteria[k]));
+    if (!(v >= 1 && v <= 10)) throw new Error('قيّم محور «' + k + '» من 1 إلى 10.');
+    crit[k] = v;
+  });
+  const comment = String(req.comment || '').trim().slice(0, 1000);
+  const consent = !!req.consent;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = sheet_(RATING_SHEET, RATING_HEAD);
+    const key = normName_(name);
+    const dup = rows_(sh).some(function (r) { return r[3] === program && normName_(r[2]) === key; });
+    if (dup) throw new Error('سبق أن قيّمت هذا البرنامج بهذا الاسم. شكرًا لك.');
+    const id = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+    const publish = consent && !!comment && cfg.autoPublish;
+    sh.appendRow([new Date(), id, name, program, overall, JSON.stringify(crit), comment, consent ? 'نعم' : 'لا', publish ? 'نعم' : 'لا']);
+    return { ok: true, published: publish };
+  } finally { lock.releaseLock(); }
+}
+
+function setRating_(id, approved) {
+  const sh = sheet_(RATING_SHEET, RATING_HEAD);
+  const rs = rows_(sh);
+  for (let i = 0; i < rs.length; i++) if (String(rs[i][1]) === String(id)) { sh.getRange(i + 2, 9).setValue(approved ? 'نعم' : 'لا'); return { ok: true }; }
+  throw new Error('التقييم غير موجود.');
+}
+function deleteRating_(id) {
+  const sh = sheet_(RATING_SHEET, RATING_HEAD);
+  const rs = rows_(sh);
+  for (let i = rs.length - 1; i >= 0; i--) if (String(rs[i][1]) === String(id)) sh.deleteRow(i + 2);
+  return { ok: true };
 }

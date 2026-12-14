@@ -1,6 +1,6 @@
 // معاينة الملفات داخل المتصفح دون رفعها لأي خدمة خارجية:
 // Word (.docx) و Excel (.xlsx) و PowerPoint (.pptx) و Jupyter (.ipynb) و Markdown والنصوص والجداول CSV
-import { el, highlight, renderMarkdown } from './common.js?v=20261213c';
+import { el, highlight, renderMarkdown } from './common.js?v=20261214a';
 
 const dec = new TextDecoder();
 
