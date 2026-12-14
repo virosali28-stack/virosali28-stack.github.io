@@ -1,11 +1,11 @@
-import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261214c';
-import { GitHub } from './github.js?v=20261214c';
+import { el, icon, setupThemeToggle, toast, renderMarkdown } from './common.js?v=20261215a';
+import { GitHub } from './github.js?v=20261215a';
 import {
   deriveKey, encryptBytes, decryptBytes, encryptJson, decryptJson, toB64, fromB64,
   randomId, DEFAULT_ITERATIONS, formatSize, assertCryptoAvailable, kindOf, KIND_LABEL
-} from './vault.js?v=20261214c';
-import { buildQuizzes } from './admin-quizzes.js?v=20261214c';
-import { buildRatings } from './admin-ratings.js?v=20261214c';
+} from './vault.js?v=20261215a';
+import { buildQuizzes } from './admin-quizzes.js?v=20261215a';
+import { buildRatings } from './admin-ratings.js?v=20261215a';
 
 const $ = (id) => document.getElementById(id);
 const MB = 1024 * 1024;
