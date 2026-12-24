@@ -5,7 +5,7 @@ import {
   randomId, DEFAULT_ITERATIONS, formatSize, assertCryptoAvailable, kindOf, KIND_LABEL
 } from './vault.js?v=20261225a';
 import { buildQuizzes } from './admin-quizzes.js?v=20261225a';
-import { buildExam } from './admin-exam.js?v=20261225a';
+import { buildExam } from './admin-exam.js?v=20261225d';
 import { buildRatings } from './admin-ratings.js?v=20261225a';
 
 const $ = (id) => document.getElementById(id);

@@ -49,11 +49,13 @@ export function parseExam(table, old = []) {
   if (hi < 0) throw new Error('لم أجد عمود «الاسم الثلاثي» في الورقة الأولى. استخدم النموذج الجاهز.');
   const heads = Array.from(table[hi], header);
   const find = (re) => heads.findIndex((h) => re.test(norm(h.name)));
-  const iName = find(/^(الاسم|اسم)/), iNum = find(/^(الرقم|رقم|الرمز)/), iTot = find(/^(الدرجه النهائيه|المجموع|النتيجه النهائيه|الدرجه الكليه)/);
-  const skip = /^(ت|م|#|التسلسل|القسم.*|الهيئه|الملاحظات|ملاحظات|النسبه.*|النتيجه|التقدير)$/;
+  const iName = find(/^(الاسم|اسم)/), iNum = find(/^(الرقم|رقم|الرمز)/), iTot = find(/^(الدرجه النهائيه|المجموع$|النتيجه النهائيه|الدرجه الكليه)/);
+  const skip = /^(ت|م|#|التسلسل|القسم.*|الهيئه|الملاحظات|ملاحظات|النسبه.*|النتيجه|التقدير|درجه الحضور.*|الحضور.*|المجموع النهائي.*)$/; // الحضور والمجموع من 100 يتولاهما قسم التدريب
   const cols = heads.map((h, i) => ({ ...h, i })).filter((h) => h.name && ![iName, iNum, iTot].includes(h.i) && !skip.test(norm(h.name)));
+  // عمود «مجموع … (80)» يجمع الأعمدة التي بلا درجة قصوى، مثل المشاركة والاختبار النهائي
+  const sub = cols.find((c) => c.max && /^مجموع/.test(norm(c.name)));
   const noMax = cols.filter((c) => !c.max);
-  if (noMax.length) throw new Error(`اكتب الدرجة القصوى بين قوسين في عنوان كل عمود، مثل «${noMax[0].name} (10)».`);
+  if (noMax.length && !sub) throw new Error(`اكتب الدرجة القصوى بين قوسين في عنوان كل عمود، مثل «${noMax[0].name} (10)».`);
   if (!cols.length && iTot < 0) throw new Error('لا توجد أعمدة درجات في الملف.');
   const total = iTot >= 0 && heads[iTot].max ? heads[iTot].max : cols.length ? cols.reduce((s, c) => s + c.max, 0) : 100;
   const errors = [], notes = [], rows = [];
@@ -69,14 +71,20 @@ export function parseExam(table, old = []) {
       if (!Number.isFinite(v) || v < 0 || v > max) { errors.push(`${name}: القيمة «${t}» في «${label}» يجب أن تكون من 0 إلى ${max}.`); return 0; }
       return v;
     };
-    const parts = cols.map((c) => ({ name: c.name, max: c.max, score: val(c.i, c.max, c.name) }));
+    const parts = cols.filter((c) => c !== sub).map((c) => ({ name: c.name, max: c.max, score: val(c.i, c.max || sub.max, c.name) }));
     const given = iTot >= 0 ? val(iTot, total, heads[iTot].name) : null;
     const empty = parts.filter((p) => p.score === null).length;
     if (given === null && (empty === parts.length)) { notes.push(`${name}: لا توجد درجات، فلن يُضاف إلى النتائج ولا إلى التسلسل.`); return; }
     const noParts = empty === parts.length;
     if (empty && !noParts) notes.push(`${name}: ${empty} خانة فارغة حُسبت صفرًا.`);
-    const details = noParts ? [] : parts.map((p) => ({ ...p, score: p.score ?? 0 }));
-    const sum = Math.round(details.reduce((s, p) => s + p.score, 0) * 100) / 100;
+    let details = noParts ? [] : parts.map((p) => ({ ...p, score: p.score ?? 0 }));
+    if (sub && details.length) {
+      const inner = details.filter((p) => !p.max);
+      const s = Math.round(inner.reduce((a, p) => a + p.score, 0) * 100) / 100;
+      if (s > sub.max) errors.push(`${name}: ${sub.name} ${s} أكبر من ${sub.max}.`);
+      details = [...inner, { name: sub.name, max: sub.max, score: s }, ...details.filter((p) => p.max)];
+    }
+    const sum = Math.round(details.reduce((s, p) => s + (p.max ? p.score : 0), 0) * 100) / 100;
     if (given !== null && details.length && Math.abs(given - sum) > 0.01) notes.push(`${name}: الدرجة النهائية ${given} لا تساوي مجموع التفاصيل ${sum}. ستُعتمد الدرجة النهائية.`);
     let number = iNum >= 0 ? digits(r[iNum]) : '';
     if (!number) { number = old.find((o) => norm(o.name) === norm(name))?.number || code(used); coded++; }
@@ -96,9 +104,8 @@ export function parseExam(table, old = []) {
 
 /* ================= البطاقات ================= */
 const table = (rows, ranked) => el('div', { class: 'qa-table-wrap' }, el('table', { class: 'qa-table' },
-  el('thead', {}, el('tr', {}, ...[ranked && 'التسلسل', 'الاسم', 'الرقم أو الرمز', 'الدرجة', 'النسبة'].filter(Boolean).map((h) => el('th', { scope: 'col', text: h })))),
-  el('tbody', {}, ...rows.map((r) => el('tr', {}, ranked ? el('td', { text: String(r.rank) }) : '', el('td', { text: r.name }), el('td', { text: r.number }), el('td', { text: `${r.score} من ${r.total}` }),
-    el('td', { text: `${r.percent ?? Math.round(r.score / r.total * 1000) / 10}%` }))))));
+  el('thead', {}, el('tr', {}, ...[ranked && 'التسلسل', 'الاسم', 'الرقم أو الرمز', 'الدرجة'].filter(Boolean).map((h) => el('th', { scope: 'col', text: h })))),
+  el('tbody', {}, ...rows.map((r) => el('tr', {}, ranked ? el('td', { text: String(r.rank) }) : '', el('td', { text: r.name }), el('td', { text: r.number }), el('td', { text: `${r.score} من ${r.total}` }))))));
 
 function uploadCard(old) {
   const st = el('p', { class: 'status-line', role: 'status', 'aria-live': 'polite' });
@@ -125,10 +132,9 @@ function uploadCard(old) {
     out.replaceChildren(p.notes.length ? list(p.notes, 'rs-notes') : '', table(p.rows, false), el('div', { class: 'row' }, save));
   });
   return el('div', { class: 'card' }, el('h3', { text: '1. ارفع ملف النتائج' }),
-    el('p', { text: 'نزّل أحد النموذجين، واملأ سطرًا لكل مشارك، ثم ارفعه هنا. التسلسل يُحسب تلقائيًا.' }),
+    el('p', { text: 'نزّل النموذج، واملأ سطرًا لكل مشارك، ثم ارفعه هنا. التسلسل يُحسب تلقائيًا.' }),
     el('div', { class: 'row' },
-      el('a', { class: 'btn btn--small', href: 'tools/exam-template-sections.xlsx', download: 'نموذج النتائج حسب المحاور.xlsx' }, icon('download'), 'نموذج حسب المحاور'),
-      el('a', { class: 'btn btn--small', href: 'tools/exam-template-questions.xlsx', download: 'نموذج النتائج سؤالا سؤالا.xlsx' }, icon('download'), 'نموذج سؤالًا سؤالًا')),
+      el('a', { class: 'btn btn--small', href: 'tools/exam-results-template.xlsx', download: 'نموذج نتائج المشاركين.xlsx' }, icon('download'), 'نموذج النتائج')),
     el('div', { class: 'field' }, el('label', { for: 'ex-file', text: 'ملف النتائج (xlsx أو csv)' }), inp,
       el('span', { class: 'hint', text: 'تُحفظ النتائج في Google Sheets الخاص بك. لا ترفع ملف النتائج إلى GitHub، لأن ملفاته يراها الجميع.' })), st, out);
 }
@@ -147,13 +153,11 @@ function publishCard(data) {
   pub.addEventListener('click', () => send(pub, !data.cfg.open, data.cfg.open ? 'أُوقف عرض النتائج' : 'أُعلنت النتائج'));
   return el('div', { class: 'card' }, el('h3', { text: '2. أعلن النتائج' }),
     el('p', {}, 'الحالة: ', el('span', { class: `qa-badge ${data.cfg.open ? 'is-pass' : 'is-fail'}`, text: data.cfg.open ? 'معلنة للمشاركين' : 'غير معلنة' })),
-    el('div', { class: 'grid-2' },
-      C.field('عنوان الاختبار', c.title, (v) => { c.title = v; }),
-      C.field('درجة النجاح (%)', c.passMark, (v) => { c.passMark = digits(v); }, { dir: 'ltr' })),
+    C.field('عنوان الاختبار', c.title, (v) => { c.title = v; }),
     el('div', { class: 'row' }, pub, save), st);
 }
 
-function listCard({ rows, cfg }) {
+function listCard({ rows }) {
   const n = rows.length;
   const clear = el('button', { class: 'btn btn--small qa-danger', type: 'button' }, 'حذف كل النتائج');
   clear.addEventListener('click', async () => {
@@ -163,8 +167,8 @@ function listCard({ rows, cfg }) {
   return el('div', { class: 'card' }, el('div', { class: 'list-item-head' }, el('h3', { text: 'النتائج المحفوظة' }), n ? clear : ''),
     n ? el('div', { class: 'qa-stats' },
       el('div', {}, el('strong', { text: String(n) }), el('span', { text: 'مشارك' })),
-      el('div', {}, el('strong', { text: String(rows.filter((r) => r.percent >= cfg.passMark).length) }), el('span', { text: 'ناجح' })),
-      el('div', {}, el('strong', { text: `${Math.round(rows.reduce((s, r) => s + r.percent, 0) / n * 10) / 10}%` }), el('span', { text: 'متوسط النسبة' }))) : '',
+      el('div', {}, el('strong', { text: String(Math.max(...rows.map((r) => r.score))) }), el('span', { text: 'أعلى درجة' })),
+      el('div', {}, el('strong', { text: String(Math.round(rows.reduce((s, r) => s + r.score, 0) / n * 10) / 10) }), el('span', { text: 'متوسط الدرجات' }))) : '',
     n ? table(rows, true) : el('p', { class: 'muted', text: 'لم تُحفظ نتائج بعد.' }),
-    el('p', { class: 'hint', text: 'هذا الجدول لك وحدك. المشارك يرى نتيجته فقط، والمتساوون في النسبة يأخذون التسلسل نفسه.' }));
+    el('p', { class: 'hint', text: 'هذا الجدول لك وحدك. المشارك يرى نتيجته فقط، والمتساوون في الدرجة يأخذون التسلسل نفسه.' }));
 }

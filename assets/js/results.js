@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const num = (n) => String(Math.round(Number(n) * 100) / 100);
 
 function detailRow(d) {
+  // جزء من مجموع يليه: نعرض درجته فقط
+  if (!d.max) return el('li', {}, el('span', { class: 'rs-d-name', text: d.name }), el('strong', { text: num(d.score) }));
   const p = d.max ? Math.min(100, d.score / d.max * 100) : 0;
   const fill = el('span', { class: 'rt-crit-fill' });
   fill.style.width = `${p}%`;
@@ -16,10 +18,10 @@ function questionCell(d) {
   return el('li', { class: state[0] }, el('span', { text: d.name }), el('strong', { 'aria-hidden': 'true', text: state[2] }), el('span', { class: 'visually-hidden', text: state[1] }));
 }
 
-function show({ title, passMark, result: r }) {
+function show({ title, result: r }) {
   // إذا كانت التفاصيل سؤالًا سؤالًا (درجة واحدة لكل بند) نعرضها شبكة، وإلا نعرضها محاور بأشرطة
   const perQuestion = r.details.length > 8 && r.details.every((d) => d.max <= 1);
-  const ring = el('div', { class: `qz-ring${r.passed ? '' : ' is-fail'}` }, el('strong', { text: `${num(r.percent)}%` }), el('small', { text: `${num(r.score)} من ${num(r.total)}` }));
+  const ring = el('div', { class: 'qz-ring' }, el('strong', { text: num(r.score) }), el('small', { text: `من ${num(r.total)}` }));
   ring.style.setProperty('--p', r.percent);
   const print = el('button', { class: 'btn', type: 'button', onclick: () => window.print() }, 'طباعة النتيجة');
   const close = el('button', { class: 'btn', type: 'button' }, 'إخفاء النتيجة');
@@ -30,7 +32,7 @@ function show({ title, passMark, result: r }) {
   $('rs-result').replaceChildren(
     el('div', { class: 'card rs-head' }, ring,
       el('div', { class: 'rs-who' }, el('p', { class: 'muted', text: title }), el('h2', { text: r.name }),
-        el('p', {}, el('span', { class: `qa-badge ${r.passed ? 'is-pass' : 'is-fail'}`, text: r.passed ? 'ناجح' : 'لم يجتز' }), ` درجة النجاح ${num(passMark)}%`)),
+        el('p', { text: 'درجة الحضور والمجموع النهائي من 100 يصدرهما قسم التدريب.' })),
       el('div', { class: 'rs-rank' }, el('span', { text: 'تسلسلك' }), el('strong', { text: num(r.rank) }), el('span', { text: `من أصل ${r.count}` }))),
     r.details.length ? el('div', { class: 'card' }, el('h3', { text: 'النتيجة التفصيلية' }),
       el('ul', { class: perQuestion ? 'rs-grid' : 'rs-details' }, ...r.details.map(perQuestion ? questionCell : detailRow))) : '',
