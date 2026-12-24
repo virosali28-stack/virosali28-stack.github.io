@@ -1,9 +1,9 @@
-import { el, icon, fillChrome, toast } from './common.js?v=20261215b';
-import { renderPreview, PREVIEWABLE } from './preview.js?v=20261215b';
+import { el, icon, fillChrome, toast } from './common.js?v=20261225a';
+import { renderPreview, PREVIEWABLE } from './preview.js?v=20261225a';
 import {
   unlock, fetchBytes, decryptBytes, VAULT_DIR, VaultError,
   kindOf, KIND_LABEL, mimeOf, previewMode, formatSize, formatDate
-} from './vault.js?v=20261215b';
+} from './vault.js?v=20261225a';
 
 const $ = (id) => document.getElementById(id);
 const state = { key: null, files: [], cat: '', q: '', kind: '', sort: 'new', blobs: new Map(), current: null, lastFocus: null };

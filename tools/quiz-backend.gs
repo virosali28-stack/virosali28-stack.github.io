@@ -46,6 +46,8 @@ function route_(req) {
   if (a === 'submit') return submit_(req);
   if (a === 'ratingInfo') return ratingInfo_(req.program);
   if (a === 'ratingSubmit') return ratingSubmit_(req);
+  if (a === 'examInfo') return examInfo_();
+  if (a === 'examLookup') return examLookup_(req);
   if (a.indexOf('admin') === 0) {
     const k = adminKey_();
     if (!k) throw new Error('غيّر كلمة السر ADMIN_KEY في أعلى الكود ثم انشر نسخة جديدة.');
@@ -61,6 +63,10 @@ function route_(req) {
     if (a === 'adminRatingCfg') return saveRatingCfg_(req.cfg);
     if (a === 'adminRatingSet') return setRating_(req.id, !!req.approved);
     if (a === 'adminRatingDelete') return deleteRating_(req.id);
+    if (a === 'adminExam') return { ok: true, cfg: examCfg_(), rows: rankExam_(readExam_()) };
+    if (a === 'adminExamSave') return saveExam_(req.rows);
+    if (a === 'adminExamCfg') return saveExamCfg_(req.cfg);
+    if (a === 'adminExamClear') return clearExam_();
   }
   throw new Error('طلب غير معروف.');
 }
@@ -428,4 +434,124 @@ function deleteRating_(id) {
   const rs = rows_(sh);
   for (let i = rs.length - 1; i >= 0; i--) if (String(rs[i][1]) === String(id)) sh.deleteRow(i + 2);
   return { ok: true };
+}
+
+/* ================= نتائج الاختبار النهائي ================= */
+// كل مشارك يرى نتيجته وحده: يطابق الخادم الاسم مع الرقم الوظيفي، ولا يرسل بيانات أي مشارك آخر.
+const EXAM_SHEET = 'نتائج الاختبار النهائي';
+const EXAM_HEAD = ['اسم المشارك', 'الرقم الوظيفي أو الرمز', 'الدرجة', 'من', 'التفاصيل'];
+const EXAM_TRIES = 6;          // عدد المحاولات الخاطئة لكل مشارك
+const EXAM_LOCK_SECONDS = 900; // مدة الإيقاف بعدها: 15 دقيقة
+
+function examCfg_() {
+  let c = {};
+  try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('EXAM_CFG') || '{}'); } catch (e) {}
+  const pass = Number(c.passMark);
+  return { open: !!c.open, title: c.title || 'الاختبار النهائي', passMark: c.passMark != null && pass >= 0 && pass <= 100 ? pass : 60 };
+}
+function saveExamCfg_(cfg) {
+  const pass = Number(cfg && cfg.passMark);
+  if (!(pass >= 0 && pass <= 100)) throw new Error('درجة النجاح نسبة من 0 إلى 100.');
+  const c = { open: !!cfg.open, title: String(cfg.title || '').trim().slice(0, 150), passMark: pass };
+  if (c.open && !readExam_().length) throw new Error('ارفع النتائج واحفظها أولًا، ثم أعلنها.');
+  PropertiesService.getScriptProperties().setProperty('EXAM_CFG', JSON.stringify(c));
+  return { ok: true, cfg: examCfg_() };
+}
+function readExam_() {
+  return rows_(sheet_(EXAM_SHEET, EXAM_HEAD)).map(function (r) {
+    let d = [];
+    try { d = JSON.parse(r[4] || '[]'); } catch (e) {}
+    return { name: String(r[0]), number: String(r[1]), score: Number(r[2]) || 0, total: Number(r[3]) || 0, details: d };
+  });
+}
+function examPercent_(r) { return r.total ? Math.round(r.score / r.total * 1000) / 10 : 0; }
+// المتساوون في النسبة يأخذون التسلسل نفسه: 1، 2، 2، 4
+function rankExam_(list) {
+  const all = list.map(examPercent_);
+  return list.map(function (r, i) {
+    r.percent = all[i];
+    r.rank = 1 + all.filter(function (p) { return p > all[i]; }).length;
+    return r;
+  }).sort(function (a, b) { return a.rank - b.rank; });
+}
+function normNumber_(v) {
+  return String(v == null ? '' : v).replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+    .replace(/[^0-9a-zA-Z\u0621-\u064A]/g, '').toLowerCase().replace(/^0+/, '');
+}
+function nameParts_(s) {
+  return normText_(s).replace(/(^| )(عبد|ابو) /g, '$1$2').split(' ').filter(Boolean).map(function (w) { return w.length > 4 ? w.replace(/^ال/, '') : w; });
+}
+// يكفي الاسم الأول واسم الأب، بشرط أن يبدأ بالاسم الأول نفسه وأن تكون كل الكلمات من اسمه المسجّل
+function nameMatches_(typed, saved) {
+  const t = nameParts_(typed), s = nameParts_(saved);
+  if (!t.length || t[0] !== s[0]) return false;
+  if (t.length < Math.min(2, s.length)) return false;
+  const a = t.length <= s.length ? t : s, b = t.length <= s.length ? s : t;
+  return a.every(function (w) { return b.indexOf(w) >= 0; });
+}
+function saveExam_(list) {
+  if (!Array.isArray(list) || !list.length) throw new Error('لا توجد نتائج للحفظ.');
+  if (list.length > 1000) throw new Error('عدد المشاركين أكبر من 1000.');
+  const seen = {};
+  const out = list.map(function (r, i) {
+    const name = String(r.name || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+    const number = String(r.number || '').trim().slice(0, 40);
+    const score = Number(r.score), total = Number(r.total);
+    if (!name) throw new Error('اسم المشارك فارغ في السطر ' + (i + 1) + '.');
+    const k = normNumber_(number);
+    if (!k) throw new Error('الرقم الوظيفي ناقص عند «' + name + '».');
+    if (seen[k]) throw new Error('الرقم ' + number + ' مكرر عند «' + name + '» و«' + seen[k] + '».');
+    seen[k] = name;
+    if (!(total > 0) || !(score >= 0) || score > total) throw new Error('درجة «' + name + '» غير صحيحة.');
+    const d = (r.details || []).slice(0, 80).map(function (x) { return { name: String(x.name || '').slice(0, 120), score: Number(x.score) || 0, max: Number(x.max) || 0 }; });
+    return [name, number, score, total, JSON.stringify(d)];
+  });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = sheet_(EXAM_SHEET, EXAM_HEAD);
+    const n = sh.getLastRow();
+    if (n > 1) sh.getRange(2, 1, n - 1, EXAM_HEAD.length).clearContent();
+    sh.getRange(2, 2, out.length, 1).setNumberFormat('@');
+    sh.getRange(2, 1, out.length, EXAM_HEAD.length).setValues(out);
+  } finally { lock.releaseLock(); }
+  return { ok: true, count: out.length };
+}
+function clearExam_() {
+  const sh = sheet_(EXAM_SHEET, EXAM_HEAD);
+  const n = sh.getLastRow();
+  if (n > 1) sh.getRange(2, 1, n - 1, EXAM_HEAD.length).clearContent();
+  const c = examCfg_(); c.open = false;
+  PropertiesService.getScriptProperties().setProperty('EXAM_CFG', JSON.stringify(c));
+  return { ok: true };
+}
+function examInfo_() {
+  const c = examCfg_();
+  return { ok: true, open: c.open, title: c.open ? c.title : '' };
+}
+function examLookup_(req) {
+  const cfg = examCfg_();
+  if (!cfg.open) throw new Error('لم تُعلن النتائج بعد.');
+  const name = String(req.name || '').slice(0, 100), number = normNumber_(String(req.number || '').slice(0, 40));
+  if (nameParts_(name).length < 2) throw new Error('اكتب اسمك واسم أبيك على الأقل.');
+  if (!number) throw new Error('اكتب رقمك الوظيفي.');
+  const all = rankExam_(readExam_());
+  const same = all.filter(function (r) { return nameMatches_(name, r.name); });
+  // العدّاد مرتبط بصاحب الاسم المسجّل، فلا يفيد تغيير طريقة كتابة الاسم لتخمين رقمه
+  const cache = CacheService.getScriptCache();
+  const keys = (same.length ? same.map(function (r) { return 'exam-n-' + normNumber_(r.number); }) : ['exam-x-' + nameParts_(name).join('_')])
+    .map(function (k) { return k.slice(0, 200); });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const fails = Math.max.apply(null, keys.map(function (k) { return Number(cache.get(k)) || 0; }));
+    if (fails >= EXAM_TRIES) throw new Error('محاولات كثيرة غير صحيحة. انتظر 15 دقيقة ثم حاول مرة أخرى، أو راجع المدرب.');
+    const me = same.filter(function (r) { return normNumber_(r.number) === number; })[0];
+    if (!me) {
+      keys.forEach(function (k) { cache.put(k, String((Number(cache.get(k)) || 0) + 1), EXAM_LOCK_SECONDS); });
+      throw new Error('لم نجد نتيجة بهذا الاسم والرقم معًا. تأكد من كتابتهما كما في ورقة الاختبار.');
+    }
+    return { ok: true, title: cfg.title, passMark: cfg.passMark, result: { name: me.name, score: me.score, total: me.total, percent: me.percent,
+      passed: me.percent >= cfg.passMark, rank: me.rank, count: all.length, details: me.details } };
+  } finally { lock.releaseLock(); }
 }

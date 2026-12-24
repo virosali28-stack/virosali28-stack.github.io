@@ -906,7 +906,7 @@ h1, h2, h3, .tb-id strong, .hx-title { font-family: var(--font-display); }
   .banners li { scroll-snap-align: start; }
 }
 .tb-nav a { white-space: nowrap; }
-@media (min-width: 961px) and (max-width: 1420px) { .tb-nav a svg { display: none; } .tb-nav a { padding: .5rem .6rem; font-size: .95rem; } }
+@media (min-width: 961px) and (max-width: 1540px) { .tb-nav a svg { display: none; } .tb-nav a { padding: .5rem .6rem; font-size: .95rem; } }
 @media (max-width: 1100px) and (min-width: 761px) { .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 [data-theme="dark"] .cat-head h2, [data-theme="dark"] .cat-more { color: color-mix(in srgb, var(--c) 55%, #fff); }
 .learn-intro { background: linear-gradient(90deg, #1F4E8C 0%, #1E5BB8 45%, #1F6EE0 100%); }
@@ -1359,3 +1359,29 @@ h1, h2, h3, .tb-id strong, .hx-title { font-family: var(--font-display); }
 .db-err-cell { color: #9B2C20; font-size: .88rem; white-space: normal !important; min-width: 12rem; }
 .db-card + .db-card, .db-grid + div, div + .db-card { margin-top: 1.2rem; }
 .qa-badge { white-space: nowrap; }
+
+/* ===== نتائج الاختبار النهائي ===== */
+.rs-main { padding-block: 2.2rem 4rem; display: grid; gap: 1.4rem; }
+.rs-main [hidden] { display: none; }
+.rs-form { display: grid; gap: 1rem; width: min(100%, 32rem); margin-inline: auto; }
+.rs-form h2, .rs-who h2 { margin: 0; line-height: 1.45; }
+.rs-form .status-line { margin: 0; color: var(--danger); }
+.rs-form .status-line:empty { display: none; }
+.rs-result { display: grid; gap: 1.2rem; outline: none; }
+.rs-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.6rem; }
+.rs-who p { margin: .3rem 0; }
+.rs-rank { display: grid; justify-items: center; padding: 1rem 1.6rem; border-radius: 14px; background: var(--blue-d); color: #fff; }
+.rs-rank strong { font: 900 3rem/1.2 var(--font-display); }
+.rs-details, .rs-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.rs-details li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1rem; }
+.rs-details .rt-crit-track { grid-column: 1 / -1; }
+.rs-grid { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .6rem; }
+.rs-grid li { display: grid; justify-items: center; padding: .5rem; border-radius: 10px; background: #FBE3E0; color: #9B2C20; }
+.rs-grid li.is-ok { background: #DDF3E6; color: #14633A; }
+.rs-grid li.is-part { background: #FFF1C2; color: #6B4A00; }
+.rs-preview { display: grid; gap: 1rem; }
+.rs-errors { color: var(--danger); line-height: 1.9; }
+.rs-notes { line-height: 1.9; }
+@media (max-width: 700px) { .rs-head { grid-template-columns: 1fr; justify-items: center; text-align: center; } .rs-rank { width: 100%; } }
+@media print { .topbar, .learn-intro, .site-footer, .rs-actions { display: none !important; } .rs-result * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+.rs-head .qz-ring strong { font-size: 1.75rem; } @media (max-width: 640px) { .rs-head .qz-ring strong { font-size: 1.5rem; } }

@@ -1,5 +1,5 @@
-import { encode, predict } from './predictor.js?v=20261215b';
-import { el, icon, safeUrl, loadText, loadJSON, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager, codeBlock } from './common.js?v=20261215b';
+import { encode, predict } from './predictor.js?v=20261225a';
+import { el, icon, safeUrl, loadText, loadJSON, fillChrome, renderMarkdown, colabUrl, splitSections, sectionPager, codeBlock } from './common.js?v=20261225a';
 
 // صفحة خريطة التعلم: المخطط وحده، وكل خطوة تُفتح وحدها
 const DAYS = { 1: [1, 2], 2: [3, 4, 5], 3: [6, 7, 8] };
@@ -364,7 +364,7 @@ async function projectDashboard(view) {
     if (!file) return;
     fileStatus.textContent = 'جارٍ قراءة الملف…'; fileStatus.dataset.state = '';
     try {
-      const { readTable } = await import('./preview.js?v=20261215b');
+      const { readTable } = await import('./preview.js?v=20261225a');
       const table = await readTable(file.name, new Uint8Array(await file.arrayBuffer()));
       if (table.length < 2) throw new Error('الملف فارغ أو ليس فيه إلا صف العناوين.');
       const head = table[0].map((h) => String(h).trim().toLowerCase());
